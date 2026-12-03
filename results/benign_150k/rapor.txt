@@ -1,0 +1,43 @@
+CICIoT2023 test raporu - 2026-10-20 21:56
+veri: C:\Users\ocosk\Downloads\CICIoT2023_v2_Birlesik\CICIoT2023_v2_birlesik.csv
+satir: 331,704  oznitelik: 63
+
+=== set_ici | RandomForest | egitim: CICIoT2023 -> test: CICIoT2023 ===
+dogruluk=0.9341  makro F1=0.7  ikili F1=0.9775  test satiri=331,704
+              precision    recall  f1-score   support
+
+      benign     0.9767    0.9685    0.9726    150000
+       recon     0.9836    0.9295    0.9558    157281
+        mitm     0.5921    0.7829    0.6743     19717
+         web     0.3830    0.5840    0.4626      3089
+  bruteforce     0.3159    0.6964    0.4347      1617
+
+    accuracy                         0.9341    331704
+   macro avg     0.6503    0.7922    0.7000    331704
+weighted avg     0.9484    0.9341    0.9395    331704
+karisiklik matrisi (satir=gercek, sutun=tahmin, sira=benign,recon,mitm,web,bruteforce)
+  145268      754     3581      241      156
+    1272   146195     6230     1957     1627
+    2092     1107    15436      609      473
+      75      434      594     1804      182
+      21      144      227       99     1126
+
+=== set_ici | HistGB | egitim: CICIoT2023 -> test: CICIoT2023 ===
+dogruluk=0.9226  makro F1=0.6684  ikili F1=0.9771  test satiri=331,704
+              precision    recall  f1-score   support
+
+      benign     0.9883    0.9550    0.9714    150000
+       recon     0.9939    0.9096    0.9499    157281
+        mitm     0.5525    0.8313    0.6638     19717
+         web     0.2392    0.6824    0.3542      3089
+  bruteforce     0.2767    0.7396    0.4027      1617
+
+    accuracy                         0.9226    331704
+   macro avg     0.6101    0.8236    0.6684    331704
+weighted avg     0.9546    0.9226    0.9344    331704
+karisiklik matrisi (satir=gercek, sutun=tahmin, sira=benign,recon,mitm,web,bruteforce)
+  143256      352     5251      785      356
+     732   143068     7284     4384     1813
+     935      333    16390     1358      701
+      21      162      541     2108      257
+       4       38      201      178     1196
