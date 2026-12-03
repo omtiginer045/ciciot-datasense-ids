@@ -1,0 +1,94 @@
+# CLAUDE.md
+
+## Proje
+Balıkesir Üniversitesi Bilgisayar Mühendisliği bitirme projesi (Ömer Coşkun, danışman Ayhan İstanbullu).
+Teslim: Ocak 2027 (varsayım). Repo private; bulutta yayın şimdilik yok.
+
+Araştırma sorusu: Bir IoT ağında eğitilen saldırı tespit modeli, hiç görmediği başka bir ağda çalışır mı?
+CICIoT2023 pcap'leri, CIC IIoT 2025 (DataSense) öznitelik yöntemiyle (cihaz bazlı, 1 saniyelik pencere)
+CSV'ye dönüştürüldü. İki set 5 ortak sınıfta (benign, recon, mitm, web, bruteforce) set içi, çapraz ve
+birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Coskun.pdf`, `docs/Proje_Gunlugu_Omer_Coskun.pdf`,
+`docs/Arayuz_Adim_Raporu_1.pdf`.
+
+## Klasör yapısı
+- `extractor/`  pcap → CSV dönüştürücü (yalnız stdlib + tshark), cihaz listeleri, kolon doğrulama tablosu
+- `experiments/`  `exp.py`, `test_2023.py`: rapordaki sonuçları üreten kodlar. **Geçmiş kayıt; değiştirilmez.**
+- `src/ciciot_ids/`  ortak kütüphane: öznitelik listesi, veri okuma, gruplama, metrikler, model kaydet/yükle
+- `scripts/`  model eğitimi, örnek CSV üretimi, sonuç dışa aktarımı (tam veriyle kullanıcı bilgisayarında çalışır)
+- `app/`  Streamlit + Plotly arayüzü (giriş: `app/main.py`)
+- `models/`  eğitilmiş modeller + `model_card.json`
+- `data/`  yalnızca küçük 2023 örnek CSV'si (`ornek_ciciot2023_v2.csv`)
+- `results/`  kullanıcı bilgisayarında üretilmiş test sonuçları (elle değiştirilmez)
+- `tests/`  pytest testleri
+- `docs/`  raporlar (PDF)
+
+## Kesin kurallar
+1. Modele girdi olarak YALNIZCA `network_` ile başlayan 63 sayısal öznitelik verilir.
+   - `network_macs_dst_count` hariç (resmî 2025 verisinde hatalı: her zaman `len(macs_src)`).
+   - Liste kolonları (`_all`, `_src`, `_dst` ile bitenler: IP/MAC/port/protokol listeleri) hariç.
+   - `log_*` kolonları hariç (2023'te hep 0).
+2. `attacker_packets` ASLA modele girmez (etiketi doğrudan söyler: saldırı satırlarının tamamında > 0).
+   Kimlik (`device_name`, `device_mac`), etiket (`label_full`, `label1`–`label4`) ve zaman
+   (`timestamp`, `timestamp_start`, `timestamp_end`) kolonları da girmez.
+   Öznitelik listesi tek yerde tanımlanır (`src/ciciot_ids/features.py`); başka yerde elle liste yazılmaz.
+   Kullanıcının yüklediği CSV'de bu kolonlar varsa tahminden önce atılır.
+3. Değerlendirme zaman bloklu grup bölmeyle yapılır: satırlar `label_full` + `timestamp_start`'a göre sıralanır,
+   her dosyada ardışık 300 pencere bir grup olur, `StratifiedGroupKFold` (4 kat, `shuffle=True`, `random_state=0`).
+   Rastgele bölme (`train_test_split`, `KFold`, `StratifiedKFold`) KULLANILMAZ.
+4. Ana metrik 5 sınıflı makro F1; yanında saldırı/normal ikili F1, sınıf bazında F1 ve karışıklık matrisi.
+5. Boş pencereler (`network_packets_all_count == 0`) eğitim ve testten çıkarılır.
+6. Arayüzde gösterilen bir model, test edildiği satırlarla eğitilmiş olamaz: demo modeli 4 kattan 3'üyle eğitilir,
+   `data/ornek_ciciot2023_v2.csv` ayrılan test katından üretilir.
+
+## Veri ve dosya kuralları
+- pcap/pcapng, tam CSV'ler, `.tar.xz`/`.gz` arşivleri repoya EKLENMEZ (GitHub 100 MB sınırı + CIC kullanım koşulları).
+  İstisnalar: `data/ornek_ciciot2023_v2.csv`, `extractor/*.csv`, `results/**/*.csv` (`.gitignore`'da tanımlı).
+- 2025 (DataSense) verisinden örnek CSV repoya KONMAZ. 2025 ile eğitilmiş model konabilir.
+- Model dosyası 100 MB'ı geçemez; hedef < 50 MB. RF 50 MB'ı geçerse ana model HGB olur, RF küçültülür ve
+  küçültmenin makro F1'e etkisi raporlanır.
+- Sonuç sayıları elle yazılmaz; `results/` veya `models/model_card.json`'dan okunur.
+- `results/benign_150k/` ve `results/tum_veri/` mevcut set içi sonuçlardır; karşılaştırma için korunur.
+
+## Kullanıcı bilgisayarı (tam veri burada)
+- Windows, PowerShell, Python 3.12.6. Kullanıcıya verilen komutlar PowerShell'e uygun ve tam yollu olmalı
+  (`C:\Users\ocosk\...`; `%USERPROFILE%` ve `~` kullanılmaz).
+- 2023 birleşik CSV (718.297 satır): `C:\Users\ocosk\Downloads\CICIoT2023_v2_Birlesik\CICIoT2023_v2_birlesik.csv`
+- 2025 arşivleri: `C:\Users\ocosk\Downloads\DataSense\attack_samples_1sec.csv.tar.xz`,
+  `C:\Users\ocosk\Downloads\DataSense\benign_samples_1sec.csv.tar.xz`
+- Bulut/CI testleri yalnızca repodaki örnek CSV ile yapılır; tam veriyle çalışan betikler kullanıcıda çalışır.
+
+## Ortam
+- Python 3.12. Kod Windows ve Linux'ta çalışmalı; yollar `pathlib` ile, `~` `expanduser` ile açılır.
+- Kütüphane sürümleri `requirements.txt`'de sabit; kullanıcının ortamıyla aynı:
+  numpy 2.4.5, pandas 3.0.6, scikit-learn 1.9.1, scipy 1.18.1, matplotlib 3.11.2, joblib 1.6.0;
+  ek olarak streamlit, plotly, pytest.
+- Model dosyası scikit-learn sürümüne bağlıdır; eğitim ve arayüz aynı sürümü kullanır (`model_card.json`'a yazılır).
+- Dönüştürücü ek Python paketi istemez, tshark (Wireshark) ister.
+
+## Komutlar
+- Kurulum: `pip install -r requirements.txt` (proje için ayrı `.venv` önerilir)
+- Test: `pytest`
+- Arayüz: `streamlit run app/main.py`
+- Model eğitimi (kullanıcı bilgisayarı): `python scripts/train_model.py ...`
+
+## Kod üslubu
+- Arayüz metinleri Türkçe.
+- Değişken ve fonksiyon adları İngilizce; yorumlar ve docstring'ler Türkçe.
+- README ve arayüzde kanıtsız başarı iddiası yazılmaz; her sayı bir sonuç dosyasına dayanır.
+- Yapay zekâ (Claude Code) kullanımı README'de belirtilir.
+
+## Git akışı
+- Geliştirme dalı: `claude/epic-dijkstra-fveiiw`. Her adım ayrı, küçük bir commit; commit öncesi `pytest` geçmeli.
+- Kilometre taşlarında `main`'e PR açılır, her PR'da kısa rapor olur: 6. adım (arka uç + model),
+  13. adım (arayüz), 14. adım (README). Kullanıcı inceleyip birleştirir.
+
+## Yol haritası
+1. CLAUDE.md + `.gitignore`
+2. `requirements.txt`, `pyproject.toml`, `src/ciciot_ids/features.py`
+3. `data.py` + `evaluate.py` (`test_2023.py` ile birebir aynı gruplar/skorlar)
+4. `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
+5. (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
+6. `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
+7. Arayüz iskeleti · 8. Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
+14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
+- Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
