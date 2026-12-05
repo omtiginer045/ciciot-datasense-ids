@@ -100,12 +100,12 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 4. ✅ `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. ✅ (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. ✅ `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
-7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
+7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. ✅ Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
 14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 9. adım (Veri seti sayfası: `app/views/dataset.py`).
+- Sıradaki iş: 10. adım (Model testi sayfası, `app/views/model_test.py`; 10–11. adımlar birlikte bu sayfa).
 - Arayüz yapısı (7. adım): `app/main.py` `st.navigation` + `st.Page` ile 5 sayfa (sayfa adları/sırası/simgeleri
   `common.PAGES`'te (`PageSpec`; 8. adımda main.py'den taşındı), `common.page_path(spec)` → `st.page_link` yolu;
   kodları `app/views/`: `home`, `dataset`, `model_test`, `cross`, `about`; adresler `/dataset` vb.). `pages/`
@@ -125,6 +125,20 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
   (koşu verilmezse ve birden çok kayıt eşleşirse AppDataError), `find_missing`, `headline_rows`, `direction_label`,
   `arrow_label`, `fmt_score` (Türkçe virgül, 3 basamak; None → "Sonuç yok"), `fmt_int` (150.000). Testler:
   `tests/test_home.py`. JSON yoksa ana sayfa tanıtım + uyarı + bağlantıları gösterir (hata main.py'de bir kez).
+- Veri seti sayfası (9. adım, `app/views/dataset.py`): iki seti BİRLİKTE gösterir; kenar çubuğu seçimi bu sayfayı
+  değiştirmez. Bölümler: iki setin tanıtımı + 5 sınıfın açıklaması (`common.CLASS_DESCRIPTIONS`), etiket
+  düzeltmesi (yalnız metin, SAYISIZ: sayılar yalnızca teknik raporda), sınıf dağılımı (Plotly gruplu çubuk;
+  ölçek "Setteki payı (%)" / "Satır sayısı (log ölçek)"; tablo satır = dağılım, hücre "sayı (pay)"), sınıf
+  dengesizliği (en az/en çok örnekli sınıf ve kat farkı JSON'dan hesaplanır), 63 öznitelik tablosu
+  (`common.feature_table`, adlar ayrıştırılarak gruplanır: `describe_feature`, `FEATURE_MEASURES`), modele
+  girmeyen kolonlar (`common.COLUMN_GROUPS`, `st.table`; hücreler Markdown, kolon adları ters tırnakla), örnek CSV
+  önizlemesi (kolon grubu özeti `column_groups`, her sınıftan 4 satır, görünüm: bütün / yalnız öznitelik / yalnız
+  modele girmeyen). Gösterilen dağılımlar `common.DATASET_DISTRIBUTIONS`'ta açıkça seçilir: 2023 `runs.tum_veri`
+  (bütün satırlar) ve `runs.benign_150k` (benign örneklemli), 2025 `models.ciciot2025_hgb.training_data`
+  (benign örneklemi uygulanmadı). Bir dağılımı hangi koşu/model/çapraz kaydın kullandığı
+  `common.same_distribution` ile hesaplanır. Sayı biçimi `fmt_pct` (%23,4; %1 altı iki basamak: %0,23).
+  `features.py`'ye `FEATURE_PREFIX`, `LOG_PREFIX` eklendi. JSON yoksa dağılım yerine uyarı, öznitelik ve örnek
+  yine görünür; örnek CSV yoksa o bölümde Türkçe `st.error`. Testler: `tests/test_dataset_page.py`.
 - Arayüz sonuç JSON'u: `app/data/sonuclar_arayuz.json`, yalnızca `scripts/export_results.py` ile üretilir (elle
   düzenlenmez; `results/` altına yazılmaz). Kaynak: `results/{benign_150k,tum_veri,capraz_150k}/sonuclar.json`
   (+ `ozet.csv` tutarlılık denetimi) ve `models/model_card.json`. Alanlar: `classes` (karışıklık matrisi sırası,

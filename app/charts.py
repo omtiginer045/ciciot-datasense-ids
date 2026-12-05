@@ -48,3 +48,47 @@ def confusion_figure(confusion, classes, title: str | None = None,
         margin={"l": 10, "r": 10, "t": 50 if title else 10, "b": 10},
     )
     return fig
+
+
+AXIS_CLASS = "Sınıf"
+AXIS_SHARE = "Setteki payı (%)"
+AXIS_COUNT = "Satır sayısı (log ölçek)"
+
+
+def _pct_text(percent: float) -> str:
+    """Yüzde metni, common.fmt_pct ile aynı kural: %23,4; %1'in altında iki basamak (%0,23)."""
+    digits = 2 if percent < 1 else 1
+    return "%" + f"{percent:.{digits}f}".replace(".", ",")
+
+
+def class_distribution_figure(series, classes, share: bool = True) -> go.Figure:
+    """Sınıf dağılımları için gruplu çubuk grafik (her seri bir veri seti/dağılım).
+
+    `series`: (başlık, {sınıf: sayı}) çiftleri. `share=True` ise çubuk o serinin toplamındaki
+    pay (%) olur; setlerin boyutu çok farklı olduğu için karşılaştırma bu ölçekle yapılır.
+    `share=False` ise satır sayısı, logaritmik eksende (az örnekli sınıflar da görünsün diye).
+    Üzerine gelince her iki değer de görünür.
+    """
+    classes = [str(c) for c in classes]
+    fig = go.Figure()
+    for title, counts in series:
+        values = np.array([counts[c] for c in classes], dtype=float)
+        total = values.sum()
+        pct = 100 * values / total if total else np.zeros_like(values)
+        fig.add_trace(go.Bar(
+            name=title, x=classes, y=pct if share else values,
+            text=[_pct_text(p) if share else f"{int(v):,}".replace(",", ".") for p, v in zip(pct, values)],
+            textposition="outside", cliponaxis=False,
+            customdata=np.column_stack([values, pct]),
+            hovertemplate=(f"{title}<br>Sınıf: %{{x}}<br>Satır: %{{customdata[0]:,.0f}}"
+                           f"<br>Pay: %{{customdata[1]:.2f}}%<extra></extra>"),
+        ))
+    fig.update_layout(
+        barmode="group",
+        xaxis={"title": {"text": AXIS_CLASS}, "type": "category"},
+        yaxis={"title": {"text": AXIS_SHARE if share else AXIS_COUNT},
+               "type": "linear" if share else "log"},
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
+        margin={"l": 10, "r": 10, "t": 40, "b": 10},
+    )
+    return fig
