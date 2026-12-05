@@ -1,0 +1,21 @@
+# Python 3.12 icin. Kurulum (repo klasorunde): pip install -r requirements.txt
+# Surumler kullanicinin bilgisayarindaki ortamla aynidir. scikit-learn surumu
+# ozellikle onemlidir: kaydedilen model dosyalari yalnizca bu surumle guvenilir acilir.
+
+# Veri ve model
+numpy==2.4.5
+pandas==3.0.6
+scikit-learn==1.9.1
+scipy==1.18.1
+joblib==1.6.0
+matplotlib==3.11.2
+
+# Arayuz
+streamlit==1.68.0
+plotly==7.2.0
+
+# Test
+pytest==9.2.0
+
+# Projenin kendi paketi (src/ciciot_ids), duzenlenebilir kurulum
+-e .

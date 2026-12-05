@@ -1,0 +1,683 @@
+{
+  "format": 1,
+  "models": {
+    "ciciot2023_rf": {
+      "model_id": "ciciot2023_rf",
+      "file": "ciciot2023_rf.joblib",
+      "dataset": "CICIoT2023",
+      "model": {
+        "short": "rf",
+        "name": "RandomForest",
+        "class": "sklearn.ensemble._forest.RandomForestClassifier",
+        "params": {
+          "bootstrap": true,
+          "ccp_alpha": 0.0,
+          "class_weight": "balanced_subsample",
+          "criterion": "gini",
+          "max_depth": 24,
+          "max_features": "sqrt",
+          "max_leaf_nodes": null,
+          "max_samples": null,
+          "min_impurity_decrease": 0.0,
+          "min_samples_leaf": 2,
+          "min_samples_split": 2,
+          "min_weight_fraction_leaf": 0.0,
+          "monotonic_cst": null,
+          "n_estimators": 100,
+          "n_jobs": -1,
+          "oob_score": false,
+          "random_state": 0,
+          "verbose": 0,
+          "warm_start": false
+        },
+        "param_overrides": {}
+      },
+      "training_data": {
+        "dataset": "CICIoT2023",
+        "files": [
+          "CICIoT2023_v2_birlesik.csv"
+        ],
+        "rows": 331704,
+        "class_distribution": {
+          "benign": 150000,
+          "recon": 157281,
+          "mitm": 19717,
+          "web": 3089,
+          "bruteforce": 1617
+        },
+        "benign_sample": 150000,
+        "train_rows": 248437,
+        "train_class_distribution": {
+          "benign": 112500,
+          "recon": 117966,
+          "mitm": 14684,
+          "web": 2270,
+          "bruteforce": 1017
+        },
+        "holdout_rows": 83267,
+        "holdout_class_distribution": {
+          "benign": 37500,
+          "recon": 39315,
+          "mitm": 5033,
+          "web": 819,
+          "bruteforce": 600
+        },
+        "groups": 1113
+      },
+      "split": {
+        "method": "StratifiedGroupKFold",
+        "n_splits": 4,
+        "shuffle": true,
+        "random_state": 0,
+        "group": "label_full içinde, label_full + timestamp_start sırasıyla ardışık 300 pencere",
+        "block_size": 300,
+        "train_folds": [
+          2,
+          3,
+          4
+        ],
+        "holdout_fold": 1,
+        "holdout_fingerprint": "4d4c31c6ed454ed4b4e04cce00430d61dccd3ba0a81b2efe1316b3d6a16803f9"
+      },
+      "holdout_scores": {
+        "n_test": 83267,
+        "accuracy": 0.9355,
+        "macro_f1": 0.7117,
+        "binary_f1": 0.9775,
+        "per_class_f1": {
+          "benign": 0.9723,
+          "recon": 0.9592,
+          "mitm": 0.6718,
+          "web": 0.4438,
+          "bruteforce": 0.5113
+        },
+        "confusion": [
+          [
+            36263,
+            206,
+            951,
+            42,
+            38
+          ],
+          [
+            253,
+            36955,
+            1477,
+            295,
+            335
+          ],
+          [
+            541,
+            318,
+            3902,
+            119,
+            153
+          ],
+          [
+            25,
+            212,
+            153,
+            373,
+            56
+          ],
+          [
+            12,
+            49,
+            100,
+            33,
+            406
+          ]
+        ]
+      },
+      "fit_seconds": 10.1,
+      "total_seconds": 21.2,
+      "notes": [],
+      "features": [
+        "network_fragmentation-score",
+        "network_fragmented-packets",
+        "network_header-length_avg",
+        "network_header-length_max",
+        "network_header-length_min",
+        "network_header-length_std_deviation",
+        "network_interval-packets",
+        "network_ip-flags_avg",
+        "network_ip-flags_max",
+        "network_ip-flags_min",
+        "network_ip-flags_std_deviation",
+        "network_ip-length_avg",
+        "network_ip-length_max",
+        "network_ip-length_min",
+        "network_ip-length_std_deviation",
+        "network_ips_all_count",
+        "network_ips_dst_count",
+        "network_ips_src_count",
+        "network_macs_all_count",
+        "network_macs_src_count",
+        "network_mss_avg",
+        "network_mss_max",
+        "network_mss_min",
+        "network_mss_std_deviation",
+        "network_packet-size_avg",
+        "network_packet-size_max",
+        "network_packet-size_min",
+        "network_packet-size_std_deviation",
+        "network_packets_all_count",
+        "network_packets_dst_count",
+        "network_packets_src_count",
+        "network_payload-length_avg",
+        "network_payload-length_max",
+        "network_payload-length_min",
+        "network_payload-length_std_deviation",
+        "network_ports_all_count",
+        "network_ports_dst_count",
+        "network_ports_src_count",
+        "network_protocols_all_count",
+        "network_protocols_dst_count",
+        "network_protocols_src_count",
+        "network_tcp-flags-ack_count",
+        "network_tcp-flags-fin_count",
+        "network_tcp-flags-psh_count",
+        "network_tcp-flags-rst_count",
+        "network_tcp-flags-syn_count",
+        "network_tcp-flags-urg_count",
+        "network_tcp-flags_avg",
+        "network_tcp-flags_max",
+        "network_tcp-flags_min",
+        "network_tcp-flags_std_deviation",
+        "network_time-delta_avg",
+        "network_time-delta_max",
+        "network_time-delta_min",
+        "network_time-delta_std_deviation",
+        "network_ttl_avg",
+        "network_ttl_max",
+        "network_ttl_min",
+        "network_ttl_std_deviation",
+        "network_window-size_avg",
+        "network_window-size_max",
+        "network_window-size_min",
+        "network_window-size_std_deviation"
+      ],
+      "classes": [
+        "benign",
+        "bruteforce",
+        "mitm",
+        "recon",
+        "web"
+      ],
+      "versions": {
+        "python": "3.12.6",
+        "scikit-learn": "1.9.1",
+        "numpy": "2.4.5",
+        "pandas": "3.0.6",
+        "joblib": "1.6.0"
+      },
+      "file_size_bytes": 29697440,
+      "file_size_mb": 28.32,
+      "size_status": "ok",
+      "joblib_compress": 3,
+      "saved_at": "2026-12-05 23:14:05"
+    },
+    "ciciot2023_hgb": {
+      "model_id": "ciciot2023_hgb",
+      "file": "ciciot2023_hgb.joblib",
+      "dataset": "CICIoT2023",
+      "model": {
+        "short": "hgb",
+        "name": "HistGB",
+        "class": "sklearn.ensemble._hist_gradient_boosting.gradient_boosting.HistGradientBoostingClassifier",
+        "params": {
+          "categorical_features": "from_dtype",
+          "class_weight": "balanced",
+          "early_stopping": "auto",
+          "interaction_cst": null,
+          "l2_regularization": 0.0,
+          "learning_rate": 0.1,
+          "loss": "log_loss",
+          "max_bins": 255,
+          "max_depth": null,
+          "max_features": 1.0,
+          "max_iter": 300,
+          "max_leaf_nodes": 63,
+          "min_samples_leaf": 20,
+          "monotonic_cst": null,
+          "n_iter_no_change": 10,
+          "random_state": 0,
+          "scoring": "loss",
+          "tol": 1e-07,
+          "validation_fraction": 0.1,
+          "verbose": 0,
+          "warm_start": false
+        },
+        "param_overrides": {}
+      },
+      "training_data": {
+        "dataset": "CICIoT2023",
+        "files": [
+          "CICIoT2023_v2_birlesik.csv"
+        ],
+        "rows": 331704,
+        "class_distribution": {
+          "benign": 150000,
+          "recon": 157281,
+          "mitm": 19717,
+          "web": 3089,
+          "bruteforce": 1617
+        },
+        "benign_sample": 150000,
+        "train_rows": 248437,
+        "train_class_distribution": {
+          "benign": 112500,
+          "recon": 117966,
+          "mitm": 14684,
+          "web": 2270,
+          "bruteforce": 1017
+        },
+        "holdout_rows": 83267,
+        "holdout_class_distribution": {
+          "benign": 37500,
+          "recon": 39315,
+          "mitm": 5033,
+          "web": 819,
+          "bruteforce": 600
+        },
+        "groups": 1113
+      },
+      "split": {
+        "method": "StratifiedGroupKFold",
+        "n_splits": 4,
+        "shuffle": true,
+        "random_state": 0,
+        "group": "label_full içinde, label_full + timestamp_start sırasıyla ardışık 300 pencere",
+        "block_size": 300,
+        "train_folds": [
+          2,
+          3,
+          4
+        ],
+        "holdout_fold": 1,
+        "holdout_fingerprint": "4d4c31c6ed454ed4b4e04cce00430d61dccd3ba0a81b2efe1316b3d6a16803f9"
+      },
+      "holdout_scores": {
+        "n_test": 83267,
+        "accuracy": 0.9241,
+        "macro_f1": 0.6804,
+        "binary_f1": 0.9758,
+        "per_class_f1": {
+          "benign": 0.9695,
+          "recon": 0.9561,
+          "mitm": 0.652,
+          "web": 0.3522,
+          "bruteforce": 0.4721
+        },
+        "confusion": [
+          [
+            35677,
+            83,
+            1462,
+            184,
+            94
+          ],
+          [
+            132,
+            36288,
+            1735,
+            806,
+            354
+          ],
+          [
+            273,
+            124,
+            4081,
+            344,
+            211
+          ],
+          [
+            15,
+            76,
+            128,
+            474,
+            126
+          ],
+          [
+            2,
+            25,
+            80,
+            65,
+            428
+          ]
+        ]
+      },
+      "fit_seconds": 5.6,
+      "total_seconds": 14.6,
+      "notes": [],
+      "features": [
+        "network_fragmentation-score",
+        "network_fragmented-packets",
+        "network_header-length_avg",
+        "network_header-length_max",
+        "network_header-length_min",
+        "network_header-length_std_deviation",
+        "network_interval-packets",
+        "network_ip-flags_avg",
+        "network_ip-flags_max",
+        "network_ip-flags_min",
+        "network_ip-flags_std_deviation",
+        "network_ip-length_avg",
+        "network_ip-length_max",
+        "network_ip-length_min",
+        "network_ip-length_std_deviation",
+        "network_ips_all_count",
+        "network_ips_dst_count",
+        "network_ips_src_count",
+        "network_macs_all_count",
+        "network_macs_src_count",
+        "network_mss_avg",
+        "network_mss_max",
+        "network_mss_min",
+        "network_mss_std_deviation",
+        "network_packet-size_avg",
+        "network_packet-size_max",
+        "network_packet-size_min",
+        "network_packet-size_std_deviation",
+        "network_packets_all_count",
+        "network_packets_dst_count",
+        "network_packets_src_count",
+        "network_payload-length_avg",
+        "network_payload-length_max",
+        "network_payload-length_min",
+        "network_payload-length_std_deviation",
+        "network_ports_all_count",
+        "network_ports_dst_count",
+        "network_ports_src_count",
+        "network_protocols_all_count",
+        "network_protocols_dst_count",
+        "network_protocols_src_count",
+        "network_tcp-flags-ack_count",
+        "network_tcp-flags-fin_count",
+        "network_tcp-flags-psh_count",
+        "network_tcp-flags-rst_count",
+        "network_tcp-flags-syn_count",
+        "network_tcp-flags-urg_count",
+        "network_tcp-flags_avg",
+        "network_tcp-flags_max",
+        "network_tcp-flags_min",
+        "network_tcp-flags_std_deviation",
+        "network_time-delta_avg",
+        "network_time-delta_max",
+        "network_time-delta_min",
+        "network_time-delta_std_deviation",
+        "network_ttl_avg",
+        "network_ttl_max",
+        "network_ttl_min",
+        "network_ttl_std_deviation",
+        "network_window-size_avg",
+        "network_window-size_max",
+        "network_window-size_min",
+        "network_window-size_std_deviation"
+      ],
+      "classes": [
+        "benign",
+        "bruteforce",
+        "mitm",
+        "recon",
+        "web"
+      ],
+      "versions": {
+        "python": "3.12.6",
+        "scikit-learn": "1.9.1",
+        "numpy": "2.4.5",
+        "pandas": "3.0.6",
+        "joblib": "1.6.0"
+      },
+      "file_size_bytes": 644465,
+      "file_size_mb": 0.61,
+      "size_status": "ok",
+      "joblib_compress": 3,
+      "saved_at": "2026-12-05 23:14:28"
+    },
+    "ciciot2025_hgb": {
+      "model_id": "ciciot2025_hgb",
+      "file": "ciciot2025_hgb.joblib",
+      "dataset": "CICIoT2025",
+      "model": {
+        "short": "hgb",
+        "name": "HistGB",
+        "class": "sklearn.ensemble._hist_gradient_boosting.gradient_boosting.HistGradientBoostingClassifier",
+        "params": {
+          "categorical_features": "from_dtype",
+          "class_weight": "balanced",
+          "early_stopping": "auto",
+          "interaction_cst": null,
+          "l2_regularization": 0.0,
+          "learning_rate": 0.1,
+          "loss": "log_loss",
+          "max_bins": 255,
+          "max_depth": null,
+          "max_features": 1.0,
+          "max_iter": 300,
+          "max_leaf_nodes": 63,
+          "min_samples_leaf": 20,
+          "monotonic_cst": null,
+          "n_iter_no_change": 10,
+          "random_state": 0,
+          "scoring": "loss",
+          "tol": 1e-07,
+          "validation_fraction": 0.1,
+          "verbose": 0,
+          "warm_start": false
+        },
+        "param_overrides": {}
+      },
+      "training_data": {
+        "dataset": "CICIoT2025",
+        "files": [
+          "attack_samples_1sec.csv.tar.xz",
+          "benign_samples_1sec.csv.tar.xz"
+        ],
+        "rows": 106590,
+        "class_distribution": {
+          "benign": 67543,
+          "recon": 27828,
+          "mitm": 7361,
+          "web": 2399,
+          "bruteforce": 1459
+        },
+        "benign_sample": 150000,
+        "train_rows": 80011,
+        "train_class_distribution": {
+          "benign": 50700,
+          "recon": 20879,
+          "mitm": 5521,
+          "web": 1799,
+          "bruteforce": 1112
+        },
+        "holdout_rows": 26579,
+        "holdout_class_distribution": {
+          "benign": 16843,
+          "recon": 6949,
+          "mitm": 1840,
+          "web": 600,
+          "bruteforce": 347
+        },
+        "groups": 586
+      },
+      "split": {
+        "method": "StratifiedGroupKFold",
+        "n_splits": 4,
+        "shuffle": true,
+        "random_state": 0,
+        "group": "label_full içinde, label_full + timestamp_start sırasıyla ardışık 300 pencere",
+        "block_size": 300,
+        "train_folds": [
+          2,
+          3,
+          4
+        ],
+        "holdout_fold": 1,
+        "holdout_fingerprint": "1012ac32e7935e68da317cbb0cedb85498de57a7cb7b6094656c8a249a90ea3f"
+      },
+      "holdout_scores": {
+        "n_test": 26579,
+        "accuracy": 0.9675,
+        "macro_f1": 0.9476,
+        "binary_f1": 0.9698,
+        "per_class_f1": {
+          "benign": 0.9826,
+          "recon": 0.9454,
+          "mitm": 0.9155,
+          "web": 0.9764,
+          "bruteforce": 0.9179
+        },
+        "confusion": [
+          [
+            16590,
+            201,
+            17,
+            22,
+            13
+          ],
+          [
+            296,
+            6603,
+            39,
+            3,
+            8
+          ],
+          [
+            33,
+            198,
+            1608,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            600,
+            0
+          ],
+          [
+            4,
+            17,
+            9,
+            4,
+            313
+          ]
+        ]
+      },
+      "fit_seconds": 7.7,
+      "total_seconds": 25.1,
+      "notes": [],
+      "features": [
+        "network_fragmentation-score",
+        "network_fragmented-packets",
+        "network_header-length_avg",
+        "network_header-length_max",
+        "network_header-length_min",
+        "network_header-length_std_deviation",
+        "network_interval-packets",
+        "network_ip-flags_avg",
+        "network_ip-flags_max",
+        "network_ip-flags_min",
+        "network_ip-flags_std_deviation",
+        "network_ip-length_avg",
+        "network_ip-length_max",
+        "network_ip-length_min",
+        "network_ip-length_std_deviation",
+        "network_ips_all_count",
+        "network_ips_dst_count",
+        "network_ips_src_count",
+        "network_macs_all_count",
+        "network_macs_src_count",
+        "network_mss_avg",
+        "network_mss_max",
+        "network_mss_min",
+        "network_mss_std_deviation",
+        "network_packet-size_avg",
+        "network_packet-size_max",
+        "network_packet-size_min",
+        "network_packet-size_std_deviation",
+        "network_packets_all_count",
+        "network_packets_dst_count",
+        "network_packets_src_count",
+        "network_payload-length_avg",
+        "network_payload-length_max",
+        "network_payload-length_min",
+        "network_payload-length_std_deviation",
+        "network_ports_all_count",
+        "network_ports_dst_count",
+        "network_ports_src_count",
+        "network_protocols_all_count",
+        "network_protocols_dst_count",
+        "network_protocols_src_count",
+        "network_tcp-flags-ack_count",
+        "network_tcp-flags-fin_count",
+        "network_tcp-flags-psh_count",
+        "network_tcp-flags-rst_count",
+        "network_tcp-flags-syn_count",
+        "network_tcp-flags-urg_count",
+        "network_tcp-flags_avg",
+        "network_tcp-flags_max",
+        "network_tcp-flags_min",
+        "network_tcp-flags_std_deviation",
+        "network_time-delta_avg",
+        "network_time-delta_max",
+        "network_time-delta_min",
+        "network_time-delta_std_deviation",
+        "network_ttl_avg",
+        "network_ttl_max",
+        "network_ttl_min",
+        "network_ttl_std_deviation",
+        "network_window-size_avg",
+        "network_window-size_max",
+        "network_window-size_min",
+        "network_window-size_std_deviation"
+      ],
+      "classes": [
+        "benign",
+        "bruteforce",
+        "mitm",
+        "recon",
+        "web"
+      ],
+      "versions": {
+        "python": "3.12.6",
+        "scikit-learn": "1.9.1",
+        "numpy": "2.4.5",
+        "pandas": "3.0.6",
+        "joblib": "1.6.0"
+      },
+      "file_size_bytes": 689206,
+      "file_size_mb": 0.66,
+      "size_status": "ok",
+      "joblib_compress": 3,
+      "saved_at": "2026-12-05 23:22:13"
+    }
+  },
+  "samples": {
+    "ornek_ciciot2023_v2.csv": {
+      "file": "ornek_ciciot2023_v2.csv",
+      "dataset": "CICIoT2023",
+      "source_file": "CICIoT2023_v2_birlesik.csv",
+      "rows": 7419,
+      "columns": 95,
+      "class_distribution": {
+        "benign": 2000,
+        "recon": 2000,
+        "mitm": 2000,
+        "web": 819,
+        "bruteforce": 600
+      },
+      "per_class_cap": 2000,
+      "from_holdout_of": [
+        "ciciot2023_rf",
+        "ciciot2023_hgb"
+      ],
+      "benign_sample": 150000,
+      "holdout_fold": 1,
+      "holdout_fingerprint": "4d4c31c6ed454ed4b4e04cce00430d61dccd3ba0a81b2efe1316b3d6a16803f9",
+      "created_at": "2026-12-05 23:16:32"
+    }
+  }
+}

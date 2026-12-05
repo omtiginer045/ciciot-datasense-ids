@@ -221,3 +221,31 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------- Proje: veri dosyalari repoya girmez
+# Ham paket kayitlari
+*.pcap
+*.pcapng
+*.cap
+# Arsivler ve sikistirilmis veri
+*.tar
+*.tar.xz
+*.tar.gz
+*.xz
+*.gz
+*.zip
+*.7z
+*.pkl
+*.parquet
+# Tum CSV'ler haric; asagidaki kucuk dosyalar istisna
+*.csv
+!/data/ornek_ciciot2023_v2.csv
+!/extractor/*.csv
+!/results/**/*.csv
+# Donusturucu ara dosyalari
+*.part
+*.part2
+_log.txt
+# Gecici klasorler (PowerShell '~' hatasi, silinecek dosyalar)
+/~/
+_silinecek/
