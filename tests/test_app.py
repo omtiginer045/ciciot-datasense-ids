@@ -23,14 +23,10 @@ import charts  # noqa: E402
 import common  # noqa: E402
 
 MAIN = APP_DIR / "main.py"
-# (sayfa dosyası, beklenen başlık): main.py'deki sırayla
-PAGES = [
-    ("views/home.py", "Ana sayfa"),
-    ("views/dataset.py", "Veri seti"),
-    ("views/model_test.py", "Model testi"),
-    ("views/cross.py", "Çapraz karşılaştırma"),
-    ("views/about.py", "Hakkında"),
-]
+# (sayfa dosyası, beklenen başlık): common.PAGES sırasıyla. Ana sayfanın başlığı proje adıdır.
+PAGES = [(common.page_path(spec), common.PROJECT_TITLE if i == 0 else spec.title)
+         for i, spec in enumerate(common.PAGES)]
+EXPECTED_PAGE_TITLES = ["Ana sayfa", "Veri seti", "Model testi", "Çapraz karşılaştırma", "Hakkında"]
 APP_TIMEOUT = 60  # ilk çalıştırmada scikit-learn/plotly içe aktarımı birkaç saniye sürebilir
 
 
@@ -177,16 +173,23 @@ def app():
     return AppTest.from_file(str(MAIN), default_timeout=APP_TIMEOUT).run()
 
 
+def test_page_specs():
+    assert [spec.title for spec in common.PAGES] == EXPECTED_PAGE_TITLES
+    for spec in common.PAGES:
+        assert (APP_DIR / common.page_path(spec)).is_file()
+
+
 def test_app_pages_open(app):
     assert not app.exception
     assert not app.error
     assert [t.value for t in app.title] == [PAGES[0][1]]
-    for path, title in PAGES:
+    for i, (path, title) in enumerate(PAGES):
         app.switch_page(path).run()
         assert not app.exception, path
         assert not app.error, path
         assert [t.value for t in app.title] == [title]
-        assert len(app.info) == 1                          # iskelet notu
+        # İskelet notu: ana sayfada yok (8. adımda dolduruldu), henüz doldurulmamış sayfalarda bir tane
+        assert len(app.info) == (0 if i == 0 else 1), path
 
 
 def test_app_sidebar_defaults(app, results):

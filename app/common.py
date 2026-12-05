@@ -9,6 +9,7 @@ Hatalar (`AppDataError`) Türkçe ve ne yapılacağını söyleyen mesajlar taş
 """
 import json
 from pathlib import Path
+from typing import NamedTuple
 
 import pandas as pd
 import streamlit as st
@@ -38,6 +39,35 @@ REGENERATE_HINT = "JSON'u yeniden üretmek için repo klasöründe: python scrip
 # Kenar çubuğu seçimlerinin session_state anahtarları
 DATASET_KEY = "selected_dataset"
 MODEL_KEY = "selected_model_id"
+
+
+class PageSpec(NamedTuple):
+    """Bir arayüz sayfası: `app/views/` altındaki dosya, gösterilen ad, simge, kısa tanıtım."""
+    file: str
+    title: str
+    icon: str
+    summary: str
+
+
+# Sayfaların adı ve sırası TEK yerde: main.py bunlardan st.Page kurar, ana sayfa bağlantıları
+# buradan çizer. İlk sayfa öntanımlıdır.
+PAGES: tuple[PageSpec, ...] = (
+    PageSpec("home.py", "Ana sayfa", ":material/home:",
+             "Projenin özeti ve öne çıkan sonuçlar."),
+    PageSpec("dataset.py", "Veri seti", ":material/table_chart:",
+             "İki veri setinin sınıf dağılımı ve modele giren öznitelikler."),
+    PageSpec("model_test.py", "Model testi", ":material/science:",
+             "Eğitilmiş modelle örnek CSV üzerinde tahmin; metrikler ve karışıklık matrisi."),
+    PageSpec("cross.py", "Çapraz karşılaştırma", ":material/compare_arrows:",
+             "Set içi ve çapraz sonuçların sınıf bazında, ayrıntılı karşılaştırması."),
+    PageSpec("about.py", "Hakkında", ":material/info:",
+             "Yöntem, veri kaynakları, atıf ve yapay zekâ kullanımı."),
+)
+
+
+def page_path(spec: PageSpec) -> str:
+    """`st.page_link` için sayfa yolu (main.py'nin klasörüne göre)."""
+    return f"views/{spec.file}"
 
 
 class AppDataError(RuntimeError):
@@ -82,6 +112,91 @@ def _read_results_cached(path: str) -> dict:
 def get_results() -> dict:
     """Arayüzün tek sonuç kaynağı (önbellekli). Hata durumunda AppDataError."""
     return _read_results_cached(str(RESULTS_JSON))
+
+
+# --- Sonuç kayıtlarını bulma ---
+SCENARIO_WITHIN = "set_ici"   # 4 katlı set içi (within_cv)
+SCENARIO_CROSS = "capraz"     # bir setle eğitim, diğerinde test (cross)
+
+# Ana sayfada gösterilen kayıtlar (seçim burada, açıkça):
+# - Algoritma RandomForest (2023 ana modelinin algoritması); tabloda HistGB de gösterilir.
+# - Set içi kayıt `benign_150k` koşusundan: çapraz koşu (`capraz_150k`) ile aynı benign
+#   örneklemini kullanır, bu yüzden çapraz sonuçlarla yan yana konabilir (`tum_veri` konmaz).
+HEADLINE_MODEL = "RandomForest"
+HEADLINE_RUNS = {SCENARIO_WITHIN: "benign_150k", SCENARIO_CROSS: "capraz_150k"}
+HEADLINE_DIRECTIONS: tuple[tuple[str, str, str], ...] = (   # (senaryo, eğitim, test)
+    (SCENARIO_WITHIN, "CICIoT2023", "CICIoT2023"),
+    (SCENARIO_CROSS, "CICIoT2023", "CICIoT2025"),
+    (SCENARIO_CROSS, "CICIoT2025", "CICIoT2023"),
+    (SCENARIO_WITHIN, "CICIoT2025", "CICIoT2025"),
+)
+SCENARIO_LABELS = {SCENARIO_WITHIN: "Set içi", SCENARIO_CROSS: "Çapraz"}
+DATASET_SHORT = {"CICIoT2023": "2023", "CICIoT2025": "2025"}
+MODEL_LABELS = {"RandomForest": "RandomForest", "HistGB": "HistGradientBoosting"}
+NO_RESULT = "Sonuç yok"
+
+
+def find_record(results: dict, scenario: str, train: str, test: str, model: str,
+                run: str | None = None) -> dict | None:
+    """`within_cv` ve `cross` içinde senaryo/eğitim/test/algoritma (ve koşu) ile kayıt arar.
+
+    Eşleşme yoksa None. Koşu verilmeden birden fazla kayıt eşleşirse AppDataError: hangi
+    kaydın gösterileceği çağıran tarafta açıkça seçilmeli.
+    """
+    found = [r for r in results["within_cv"] + results["cross"]
+             if r["scenario"] == scenario and r["train"] == train and r["test"] == test
+             and r["model"] == model and (run is None or r["run"] == run)]
+    if len(found) > 1:
+        ids = ", ".join(r["id"] for r in found)
+        raise AppDataError(f"Birden fazla sonuç kaydı eşleşti ({ids}); koşu (run) belirtilmeli.")
+    return found[0] if found else None
+
+
+def find_missing(results: dict, scenario: str, train: str, test: str) -> dict | None:
+    """`missing` listesindeki (sonucu olmayan) deney kaydı; yoksa None."""
+    for item in results["missing"]:
+        if (item["scenario"], item["train"], item["test"]) == (scenario, train, test):
+            return item
+    return None
+
+
+def arrow_label(train: str, test: str) -> str:
+    """Ör. '2023 → 2025' (eğitim → test)."""
+    return f"{DATASET_SHORT.get(train, train)} → {DATASET_SHORT.get(test, test)}"
+
+
+def direction_label(scenario: str, train: str, test: str) -> str:
+    """Ör. 'Çapraz · 2023 → 2025'."""
+    return f"{SCENARIO_LABELS.get(scenario, scenario)} · {arrow_label(train, test)}"
+
+
+def headline_rows(results: dict, model: str = HEADLINE_MODEL) -> list[dict]:
+    """Ana sayfadaki dört yön için (HEADLINE_DIRECTIONS sırasıyla) kayıtlar.
+
+    Her satır: scenario, train, test, model, run, label, record (yoksa None), missing
+    (`missing` listesindeki not; yoksa None).
+    """
+    rows = []
+    for scenario, train, test in HEADLINE_DIRECTIONS:
+        run = HEADLINE_RUNS[scenario]
+        rows.append({
+            "scenario": scenario, "train": train, "test": test, "model": model, "run": run,
+            "label": direction_label(scenario, train, test),
+            "record": find_record(results, scenario, train, test, model, run),
+            "missing": find_missing(results, scenario, train, test),
+        })
+    return rows
+
+
+def fmt_score(value: float | None) -> str:
+    """Skor, Türkçe ondalık virgülüyle 3 basamak (ör. 0,700); değer yoksa 'Sonuç yok'."""
+    return NO_RESULT if value is None else f"{value:.3f}".replace(".", ",")
+
+
+def fmt_int(value: int) -> str:
+    """Tam sayı, Türkçe binlik ayırıcıyla (ör. 150.000)."""
+    return f"{int(value):,}".replace(",", ".")
+
 
 
 # --- Model ---

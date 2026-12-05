@@ -100,13 +100,14 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 4. ✅ `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. ✅ (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. ✅ `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
-7. ✅ Arayüz iskeleti · 8. Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
+7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
 14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 8. adım (Ana sayfa içeriği: `app/views/home.py`).
-- Arayüz yapısı (7. adım): `app/main.py` `st.navigation` + `st.Page` ile 5 sayfa (sayfa adları/sırası orada;
+- Sıradaki iş: 9. adım (Veri seti sayfası: `app/views/dataset.py`).
+- Arayüz yapısı (7. adım): `app/main.py` `st.navigation` + `st.Page` ile 5 sayfa (sayfa adları/sırası/simgeleri
+  `common.PAGES`'te (`PageSpec`; 8. adımda main.py'den taşındı), `common.page_path(spec)` → `st.page_link` yolu;
   kodları `app/views/`: `home`, `dataset`, `model_test`, `cross`, `about`; adresler `/dataset` vb.). `pages/`
   klasörü KULLANILMAZ. `app/common.py`: yollar (repo köküne göre), `get_results()` (`st.cache_data`),
   `get_model(model_id)` (`st.cache_resource`, `load_model` sarmalayıcı), `get_sample()`, `AppDataError`
@@ -115,6 +116,15 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
   ile kartı/sürümü/dosyayı denetler (RF ~28 MB). `app/charts.py`: `confusion_figure` (sınıf sırası `classes`,
   satır = gerçek, `normalize=True` satır oranı). Testler: `tests/test_app.py` (AppTest; yol/ayar değişikliği
   `monkeypatch.setattr(common, "RESULTS_JSON" | "MODELS_DIR", ...)` ile).
+- Ana sayfa (8. adım, `app/views/home.py`): araştırma sorusu, proje özeti (öznitelik sayısı, blok boyu, kat sayısı
+  koddan/JSON'dan), 4 metrik kartı + iki algoritmalı tablo, kısa yorum, sayfa bağlantıları. Gösterilen kayıtlar
+  `common.HEADLINE_*` ile açıkça seçilir: RandomForest; set içi `benign_150k` (çapraz koşuyla aynı benign örneklemi),
+  çapraz `capraz_150k`; yönler 2023→2023, 2023→2025, 2025→2023, 2025→2025 (`missing` → "Sonuç yok" + not).
+  Tabloda RF ve HGB birlikte. Kısa yorum ("zayıf genelleşiyor") yalnızca iki çapraz yön de set içinin altındaysa
+  yazılır. Ana sayfa ayrılan kat (`holdout`) skorlarını GÖSTERMEZ. Yardımcılar `common.py`'de: `find_record`
+  (koşu verilmezse ve birden çok kayıt eşleşirse AppDataError), `find_missing`, `headline_rows`, `direction_label`,
+  `arrow_label`, `fmt_score` (Türkçe virgül, 3 basamak; None → "Sonuç yok"), `fmt_int` (150.000). Testler:
+  `tests/test_home.py`. JSON yoksa ana sayfa tanıtım + uyarı + bağlantıları gösterir (hata main.py'de bir kez).
 - Arayüz sonuç JSON'u: `app/data/sonuclar_arayuz.json`, yalnızca `scripts/export_results.py` ile üretilir (elle
   düzenlenmez; `results/` altına yazılmaz). Kaynak: `results/{benign_150k,tum_veri,capraz_150k}/sonuclar.json`
   (+ `ozet.csv` tutarlılık denetimi) ve `models/model_card.json`. Alanlar: `classes` (karışıklık matrisi sırası,
