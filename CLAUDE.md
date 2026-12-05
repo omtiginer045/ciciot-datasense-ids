@@ -100,12 +100,12 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 4. ✅ `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. ✅ (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. ✅ `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
-7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. ✅ Veri seti · 10–11. ✅ Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
+7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. ✅ Veri seti · 10–11. ✅ Model testi · 12. ✅ Çapraz karşılaştırma · 13. Hakkında → **PR**
 14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 12. adım (Çapraz karşılaştırma sayfası, `app/views/cross.py`).
+- Sıradaki iş: 13. adım (Hakkında sayfası, `app/views/about.py`) → `main`'e **PR** (arayüz).
 - Arayüz yapısı (7. adım): `app/main.py` `st.navigation` + `st.Page` ile 5 sayfa (sayfa adları/sırası/simgeleri
   `common.PAGES`'te (`PageSpec`; 8. adımda main.py'den taşındı), `common.page_path(spec)` → `st.page_link` yolu;
   kodları `app/views/`: `home`, `dataset`, `model_test`, `cross`, `about`; adresler `/dataset` vb.). `pages/`
@@ -160,6 +160,21 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
   `score_table`, `class_score_table`, `prediction_table`, `prediction_counts`, `fmt_decimal`. Sayfada `st.info`
   KULLANILMAZ (`test_app.py` dolu sayfada `len(info) == 0` bekler). Testler: `tests/test_model_test_page.py`
   (dosya yükleme AppTest'te `at.file_uploader[0].upload(ad, bayt, "text/csv")`).
+- Çapraz karşılaştırma sayfası (12. adım, `app/views/cross.py`): kayıtlar ana sayfayla aynı açık seçim
+  (`HEADLINE_DIRECTIONS`, `HEADLINE_RUNS`: set içi `benign_150k`, çapraz `capraz_150k`), iki algoritma. Bölümler:
+  yön × algoritma özet tablosu (`common.cross_summary_table`; 2025→2025 "Sonuç yok" + `missing` notu),
+  algoritma seçimi (radyo `cross_model`, öntanımlı RF), sınıf bazında F1 (`charts.score_bars_figure` + 
+  `common.class_f1_table`; korunma oranı = çapraz F1 / set içi F1, `common.class_transfer`: hepsi ≥ `KEEP_RATIO`
+  (0,8) → taşınıyor, hepsi < `LOSS_RATIO` (0,25) → taşınmıyor, arada → yöne bağlı; karşılaştırılan set içi
+  `common.reference_row`: önce aynı test seti, yoksa aynı eğitim seti — 2023→2025 için 2025 set içi olmadığından
+  2023 set içi, test seti farklı, oran %100'ü geçebilir), makro F1 / ikili F1 (`common.binary_macro_table`,
+  `common.attack_breakdown`: yakalanan saldırı, doğru tür, yanlış alarm karışıklık matrisinden), yan yana
+  karışıklık matrisleri (seçim kutuları `cross_cm_left`/`cross_cm_right`, öntanımlı 2023 set içi RF ve 2025→2023
+  RF: aynı test seti; gösterim `cross_cm_scale`; altında `common.confusion_summary`), test setlerinin sınıf dağılımı
+  (`common.cross_test_distributions` kayıtların `support`'undan; aynı test setinin dağılımı farklıysa AppDataError
+  → yalnız o bölümde `st.error`; `common.cross_distribution_table` satır = sınıf), notlar (`notes.cross_models`,
+  `notes.cross_report_difference`). Yorum cümleleri yalnızca bu hesaplardan üretilir. Türkçe ek tuzağı: sayıdan
+  sonra ek getirmeyen kalıplar kullanıldı ("payı %36,6"). Testler: `tests/test_cross_page.py`.
 - Arayüz sonuç JSON'u: `app/data/sonuclar_arayuz.json`, yalnızca `scripts/export_results.py` ile üretilir (elle
   düzenlenmez; `results/` altına yazılmaz). Kaynak: `results/{benign_150k,tum_veri,capraz_150k}/sonuclar.json`
   (+ `ozet.csv` tutarlılık denetimi) ve `models/model_card.json`. Alanlar: `classes` (karışıklık matrisi sırası,

@@ -27,7 +27,7 @@ MAIN = APP_DIR / "main.py"
 PAGES = [(common.page_path(spec), common.PROJECT_TITLE if i == 0 else spec.title)
          for i, spec in enumerate(common.PAGES)]
 EXPECTED_PAGE_TITLES = ["Ana sayfa", "Veri seti", "Model testi", "Çapraz karşılaştırma", "Hakkında"]
-FILLED_PAGES = {"home.py", "dataset.py", "model_test.py"}   # içeriği yazılmış (iskelet notu kalkmış) sayfalar
+FILLED_PAGES = {"home.py", "dataset.py", "model_test.py", "cross.py"}   # içeriği yazılmış (iskelet notu kalkmış) sayfalar
 APP_TIMEOUT = 60  # ilk çalıştırmada scikit-learn/plotly içe aktarımı birkaç saniye sürebilir
 
 

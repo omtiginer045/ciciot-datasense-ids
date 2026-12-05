@@ -50,6 +50,42 @@ def confusion_figure(confusion, classes, title: str | None = None,
     return fig
 
 
+AXIS_SCORE = "Skor (0–1)"
+
+
+def _score_text(value: float) -> str:
+    """Skor metni, common.fmt_score ile aynı kural: 0,700."""
+    return f"{value:.3f}".replace(".", ",")
+
+
+def score_bars_figure(categories, series, x_title: str, title: str | None = None) -> go.Figure:
+    """Skorlar (0–1) için gruplu çubuk grafik.
+
+    `categories`: x eksenindeki kategoriler (ör. sınıflar ya da yönler); `series`: (ad, değerler)
+    çiftleri, değerler `categories` sırasıyla. Çubukların üstünde skor 3 basamakla yazılır.
+    """
+    categories = [str(c) for c in categories]
+    fig = go.Figure()
+    for name, values in series:
+        values = [float(v) for v in values]
+        if len(values) != len(categories):
+            raise ValueError(f"'{name}' serisinde {len(values)} değer var; {len(categories)} olmalı.")
+        fig.add_trace(go.Bar(
+            name=name, x=categories, y=values, text=[_score_text(v) for v in values],
+            textposition="outside", cliponaxis=False,
+            hovertemplate=f"{name}<br>%{{x}}: %{{y:.3f}}<extra></extra>",
+        ))
+    fig.update_layout(
+        title={"text": title} if title else None,
+        barmode="group",
+        xaxis={"title": {"text": x_title}, "type": "category"},
+        yaxis={"title": {"text": AXIS_SCORE}, "range": [0, 1.1]},
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
+        margin={"l": 10, "r": 10, "t": 70 if title else 40, "b": 10},
+    )
+    return fig
+
+
 AXIS_CLASS = "Sınıf"
 AXIS_SHARE = "Setteki payı (%)"
 AXIS_COUNT = "Satır sayısı (log ölçek)"

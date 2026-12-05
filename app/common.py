@@ -818,6 +818,244 @@ def prediction_counts(data: pd.DataFrame, predictions: pd.DataFrame) -> pd.DataF
     return pd.DataFrame(rows)
 
 
+# --- Çapraz karşılaştırma sayfası ---
+# Gösterilen kayıtlar ana sayfayla aynı, açık seçimdir: yönler HEADLINE_DIRECTIONS, koşular
+# HEADLINE_RUNS (set içi `benign_150k`, çapraz `capraz_150k`: aynı benign örneklemi), iki algoritma
+# (MODEL_LABELS) birlikte. `tum_veri` koşusu çapraz sonuçlarla yan yana konmaz.
+NORMAL_CLASS = "benign"       # ikili F1'de negatif sınıf (evaluate.score ile aynı); diğerleri saldırı
+
+# Sınıf "taşınıyor mu?" kuralı: çapraz F1 / karşılaştırılan set içi F1 oranı (korunma oranı).
+KEEP_RATIO = 0.8              # iki çapraz yönde de en az bu oran → taşınıyor
+LOSS_RATIO = 0.25             # iki çapraz yönde de bu oranın altı → taşınmıyor
+TRANSFER_KEEP = "taşınıyor"
+TRANSFER_LOSS = "taşınmıyor"
+TRANSFER_MIXED = "yöne bağlı"
+TRANSFER_UNKNOWN = "karşılaştırılamaz"
+
+BASIS_SAME_TEST = "same_test"     # set içi kayıt aynı test setinde (fark yalnızca eğitim verisinden)
+BASIS_SAME_TRAIN = "same_train"   # set içi kayıt aynı eğitim setiyle (test seti farklı)
+BASIS_LABELS = {BASIS_SAME_TEST: "aynı test seti", BASIS_SAME_TRAIN: "aynı eğitim seti, farklı test seti"}
+
+
+def fmt_delta(value: float) -> str:
+    """İşaretli skor farkı, Türkçe virgülle: +0,277 / −0,200."""
+    return ("+" if value >= 0 else "−") + fmt_score(abs(value))
+
+
+def comparison_rows(results: dict) -> list[dict]:
+    """Yön × algoritma satırları (`headline_rows` biçimi): yön sırası HEADLINE_DIRECTIONS, her yönde
+    algoritmalar MODEL_LABELS sırasıyla. Sonucu olmayan yönde `record` None."""
+    by_model = {model: headline_rows(results, model) for model in MODEL_LABELS}
+    return [by_model[model][i] for i in range(len(HEADLINE_DIRECTIONS)) for model in MODEL_LABELS]
+
+
+def available_rows(results: dict, model: str | None = None) -> list[dict]:
+    """Sonucu olan yön × algoritma satırları (`comparison_rows` sırası); `model` verilirse yalnız o."""
+    return [r for r in comparison_rows(results)
+            if r["record"] is not None and (model is None or r["model"] == model)]
+
+
+def row_option_label(row: dict) -> str:
+    """Seçim kutusu etiketi, ör. 'Çapraz · 2025 → 2023 · RandomForest'."""
+    return f"{row['label']} · {MODEL_LABELS.get(row['model'], row['model'])}"
+
+
+def cross_summary_table(results: dict) -> pd.DataFrame:
+    """Yön × algoritma özet tablosu: makro F1, ikili F1, doğruluk, test satırı, kayıt ve kaynak.
+
+    Sonucu olmayan yön (`missing`) için skor hücreleri 'Sonuç yok'.
+    """
+    rows = []
+    for row in comparison_rows(results):
+        record = row["record"]
+        scores = record["scores"] if record else {}
+        rows.append({
+            "Yön": row["label"],
+            "Algoritma": MODEL_LABELS.get(row["model"], row["model"]),
+            "Makro F1": fmt_score(scores.get("macro_f1")),
+            "İkili F1": fmt_score(scores.get("binary_f1")),
+            "Doğruluk": fmt_score(scores.get("accuracy")),
+            "Test satırı": fmt_int(scores["n_test"]) if record else "—",
+            "Kaynak": record["source"] if record else "—",
+        })
+    return pd.DataFrame(rows)
+
+
+def reference_row(rows: list[dict], row: dict) -> tuple[dict | None, str | None]:
+    """Çapraz bir satırın karşılaştırılacağı set içi satırı (aynı algoritma) ve dayanağı (BASIS_*).
+
+    Önce test seti aynı olan set içi sonuç aranır (aynı test verisi: fark yalnızca eğitim verisinden);
+    yoksa eğitim seti aynı olan (aynı eğitim verisi, farklı test seti). İkisi de yoksa (None, None).
+    """
+    within = {r["test"]: r for r in rows if r["scenario"] == SCENARIO_WITHIN and r["record"] is not None
+              and r["train"] == r["test"] and r["model"] == row["model"]}
+    if row["test"] in within:
+        return within[row["test"]], BASIS_SAME_TEST
+    if row["train"] in within:
+        return within[row["train"]], BASIS_SAME_TRAIN
+    return None, None
+
+
+def cross_pairs(results: dict, model: str) -> list[dict]:
+    """Bir algoritmanın sonucu olan her çapraz yönü ve karşılaştırıldığı set içi satırı: row, ref, basis."""
+    rows = headline_rows(results, model)
+    out = []
+    for row in rows:
+        if row["scenario"] == SCENARIO_CROSS and row["record"] is not None:
+            ref, basis = reference_row(rows, row)
+            out.append({"row": row, "ref": ref, "basis": basis})
+    return out
+
+
+def class_transfer(results: dict, model: str) -> list[dict]:
+    """Sınıf bazında taşınma: her sınıf için çapraz yönlerdeki korunma oranları ve durum (TRANSFER_*).
+
+    Korunma oranı = çapraz F1 / karşılaştırılan set içi F1 (`cross_pairs` sırasıyla). Durum: bütün
+    çapraz yönlerde oran ≥ KEEP_RATIO → taşınıyor; hepsinde < LOSS_RATIO → taşınmıyor; arada → yöne
+    bağlı. Set içi kayıt yoksa ya da set içi F1 0 ise oran None, durum 'karşılaştırılamaz'.
+    """
+    pairs = cross_pairs(results, model)
+    out = []
+    for c in CLASSES:
+        ratios = []
+        for pair in pairs:
+            if pair["ref"] is None:
+                ratios.append(None)
+                continue
+            within = pair["ref"]["record"]["scores"]["per_class_f1"][c]
+            cross = pair["row"]["record"]["scores"]["per_class_f1"][c]
+            ratios.append(cross / within if within else None)
+        if not ratios or any(r is None for r in ratios):
+            status = TRANSFER_UNKNOWN
+        elif all(r >= KEEP_RATIO for r in ratios):
+            status = TRANSFER_KEEP
+        elif all(r < LOSS_RATIO for r in ratios):
+            status = TRANSFER_LOSS
+        else:
+            status = TRANSFER_MIXED
+        out.append({"class": c, "ratios": ratios, "status": status})
+    return out
+
+
+def class_f1_table(results: dict, model: str) -> pd.DataFrame:
+    """Sınıf bazında F1: satır = sınıf; sonucu olan her yönün F1'i, çapraz yönlerin korunma oranı, durum."""
+    rows = available_rows(results, model)
+    pairs = cross_pairs(results, model)
+    transfer = {t["class"]: t for t in class_transfer(results, model)}
+    out = []
+    for c in CLASSES:
+        item = {"Sınıf": c}
+        for row in rows:   # eğitim = test ise set içi, değilse çapraz (kolon adı kısa tutulur)
+            item[f"F1 {arrow_label(row['train'], row['test'])}"] = fmt_score(
+                row["record"]["scores"]["per_class_f1"].get(c))
+        for pair, ratio in zip(pairs, transfer[c]["ratios"]):
+            arrow = arrow_label(pair["row"]["train"], pair["row"]["test"])
+            item[f"Korunma {arrow}"] = "—" if ratio is None else fmt_pct(ratio)
+        item["Durum"] = transfer[c]["status"]
+        out.append(item)
+    return pd.DataFrame(out)
+
+
+def attack_breakdown(confusion) -> dict:
+    """Karışıklık matrisinden (CLASSES sırası, satır = gerçek) saldırı/normal ayrımının özeti.
+
+    detected: saldırı satırlarından saldırı (herhangi bir saldırı sınıfı) olarak tahmin edilenlerin payı;
+    correct_type: doğru saldırı sınıfına atananların payı; wrong_type: saldırı denilen ama türü yanlış
+    olanların payı; false_alarm: benign satırlardan saldırı olarak tahmin edilenlerin payı.
+    """
+    b = CLASSES.index(NORMAL_CLASS)
+    attack = [i for i in range(len(CLASSES)) if i != b]
+    attack_rows = sum(sum(confusion[i]) for i in attack)
+    flagged = sum(confusion[i][j] for i in attack for j in attack)
+    correct = sum(confusion[i][i] for i in attack)
+    benign_rows = sum(confusion[b])
+    alarms = benign_rows - confusion[b][b]
+    return {
+        "detected": flagged / attack_rows if attack_rows else None,
+        "correct_type": correct / attack_rows if attack_rows else None,
+        "wrong_type": (flagged - correct) / attack_rows if attack_rows else None,
+        "false_alarm": alarms / benign_rows if benign_rows else None,
+    }
+
+
+def _pct_or_dash(share: float | None) -> str:
+    return "—" if share is None else fmt_pct(share)
+
+
+def binary_macro_table(results: dict, model: str) -> pd.DataFrame:
+    """Bir algoritmanın sonucu olan yönleri için makro F1, ikili F1, aradaki fark ve saldırı özeti."""
+    out = []
+    for row in available_rows(results, model):
+        scores = row["record"]["scores"]
+        parts = attack_breakdown(scores["confusion"])
+        out.append({
+            "Yön": row["label"],
+            "Makro F1": fmt_score(scores["macro_f1"]),
+            "İkili F1": fmt_score(scores["binary_f1"]),
+            "İkili − makro": fmt_delta(scores["binary_f1"] - scores["macro_f1"]),
+            "Yakalanan saldırı": _pct_or_dash(parts["detected"]),
+            "Doğru tür": _pct_or_dash(parts["correct_type"]),
+            "Yanlış alarm": _pct_or_dash(parts["false_alarm"]),
+        })
+    return pd.DataFrame(out)
+
+
+def confusion_summary(confusion) -> pd.DataFrame:
+    """Her gerçek sınıf için: satır sayısı, doğru tahmin payı (duyarlılık), en sık yanlış tahmin ve payı."""
+    out = []
+    for i, c in enumerate(CLASSES):
+        row = confusion[i]
+        total = sum(row)
+        wrong = [(row[j], CLASSES[j]) for j in range(len(CLASSES)) if j != i and row[j] > 0]
+        top = max(wrong) if wrong else None
+        out.append({
+            "Gerçek sınıf": c,
+            "Satır": fmt_int(total),
+            "Doğru tahmin": _pct_or_dash(row[i] / total if total else None),
+            "En sık yanlış tahmin": f"{top[1]} ({fmt_pct(top[0] / total)})" if top else "—",
+        })
+    return pd.DataFrame(out)
+
+
+def cross_test_distributions(results: dict) -> list[dict]:
+    """Gösterilen yönlerin test setleri ve sınıf dağılımı (kayıtların `support`'u; ilk görülme sırası).
+
+    Her öğe: dataset, counts (CLASSES sırası), total, attack_share, records (bu test setini kullanan
+    kayıtların id'leri). Aynı test setinin dağılımı kayıtlar arasında farklıysa AppDataError.
+    """
+    out: dict[str, dict] = {}
+    for row in comparison_rows(results):
+        record = row["record"]
+        if record is None or not record.get("support"):
+            continue
+        counts = ordered_counts(record["support"], record["id"])
+        item = out.get(row["test"])
+        if item is None:
+            total = sum(counts.values())
+            out[row["test"]] = {"dataset": row["test"], "counts": counts, "total": total,
+                                "attack_share": 1 - counts[NORMAL_CLASS] / total if total else None,
+                                "records": [record["id"]]}
+        elif item["counts"] != counts:
+            raise AppDataError(f"{dataset_label(row['test'])} test setinin sınıf dağılımı kayıtlar arasında farklı "
+                               f"({item['records'][0]}, {record['id']}). {REGENERATE_HINT}")
+        else:
+            item["records"].append(record["id"])
+    return list(out.values())
+
+
+def cross_distribution_table(dists: list[dict]) -> pd.DataFrame:
+    """Test setlerinin dağılım tablosu (dar): satır = sınıf (CLASSES sırası) + Toplam + Saldırı payı,
+    sütun = test seti; sınıf hücresi 'sayı (pay)'."""
+    rows = []
+    for c in CLASSES:
+        rows.append({"Sınıf": c, **{dataset_label(d["dataset"]): count_share(d["counts"][c], d["total"])
+                                    for d in dists}})
+    rows.append({"Sınıf": TOTAL_COLUMN, **{dataset_label(d["dataset"]): fmt_int(d["total"]) for d in dists}})
+    rows.append({"Sınıf": "Saldırı payı",
+                 **{dataset_label(d["dataset"]): fmt_pct(d["attack_share"]) for d in dists}})
+    return pd.DataFrame(rows)
+
+
 # --- Gösterim ---
 def show_error(exc: Exception) -> None:
     st.error(str(exc), icon=":material/error:")
