@@ -52,6 +52,7 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 ## Kullanıcı bilgisayarı (tam veri burada)
 - Windows, PowerShell, Python 3.12.6. Kullanıcıya verilen komutlar PowerShell'e uygun ve tam yollu olmalı
   (`C:\Users\ocosk\...`; `%USERPROFILE%` ve `~` kullanılmaz).
+- Repo klonu: `C:\Users\ocosk\Documents\GitHub\ciciot-datasense-ids` (betikler buradan çalıştırılır; önce `git pull`).
 - 2023 birleşik CSV (718.297 satır): `C:\Users\ocosk\Downloads\CICIoT2023_v2_Birlesik\CICIoT2023_v2_birlesik.csv`
 - 2025 arşivleri: `C:\Users\ocosk\Downloads\DataSense\attack_samples_1sec.csv.tar.xz`,
   `C:\Users\ocosk\Downloads\DataSense\benign_samples_1sec.csv.tar.xz`
