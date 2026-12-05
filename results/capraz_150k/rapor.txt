@@ -1,0 +1,123 @@
+CICIoT2023 test raporu - 2026-12-05 21:50
+veri: C:\Users\ocosk\Downloads\CICIoT2023_v2_Birlesik\CICIoT2023_v2_birlesik.csv
+satir: 331,704  oznitelik: 63
+
+=== set_ici | RandomForest | egitim: CICIoT2023 -> test: CICIoT2023 ===
+dogruluk=0.9341  makro F1=0.7  ikili F1=0.9775  test satiri=331,704
+              precision    recall  f1-score   support
+
+      benign     0.9767    0.9685    0.9726    150000
+       recon     0.9836    0.9295    0.9558    157281
+        mitm     0.5921    0.7829    0.6743     19717
+         web     0.3830    0.5840    0.4626      3089
+  bruteforce     0.3159    0.6964    0.4347      1617
+
+    accuracy                         0.9341    331704
+   macro avg     0.6503    0.7922    0.7000    331704
+weighted avg     0.9484    0.9341    0.9395    331704
+karisiklik matrisi (satir=gercek, sutun=tahmin, sira=benign,recon,mitm,web,bruteforce)
+  145268      754     3581      241      156
+    1272   146195     6230     1957     1627
+    2092     1107    15436      609      473
+      75      434      594     1804      182
+      21      144      227       99     1126
+
+=== set_ici | HistGB | egitim: CICIoT2023 -> test: CICIoT2023 ===
+dogruluk=0.9226  makro F1=0.6684  ikili F1=0.9771  test satiri=331,704
+              precision    recall  f1-score   support
+
+      benign     0.9883    0.9550    0.9714    150000
+       recon     0.9939    0.9096    0.9499    157281
+        mitm     0.5525    0.8313    0.6638     19717
+         web     0.2392    0.6824    0.3542      3089
+  bruteforce     0.2767    0.7396    0.4027      1617
+
+    accuracy                         0.9226    331704
+   macro avg     0.6101    0.8236    0.6684    331704
+weighted avg     0.9546    0.9226    0.9344    331704
+karisiklik matrisi (satir=gercek, sutun=tahmin, sira=benign,recon,mitm,web,bruteforce)
+  143256      352     5251      785      356
+     732   143068     7284     4384     1813
+     935      333    16390     1358      701
+      21      162      541     2108      257
+       4       38      201      178     1196
+
+=== capraz | RandomForest | egitim: CICIoT2025 -> test: CICIoT2023 ===
+dogruluk=0.7454  makro F1=0.3322  ikili F1=0.7774  test satiri=331,704
+              precision    recall  f1-score   support
+
+      benign     0.7278    0.7434    0.7355    150000
+       recon     0.7947    0.8582    0.8252    157281
+        mitm     0.1576    0.0319    0.0530     19717
+         web     0.0296    0.0350    0.0320      3089
+  bruteforce     0.0199    0.0124    0.0153      1617
+
+    accuracy                         0.7454    331704
+   macro avg     0.3459    0.3362    0.3322    331704
+weighted avg     0.7157    0.7454    0.7274    331704
+karisiklik matrisi (satir=gercek, sutun=tahmin, sira=benign,recon,mitm,web,bruteforce)
+  111507    31848     2899     3352      394
+   21646   134981      418       71      165
+   16851     1917      628      120      201
+    2085      632       41      108      223
+    1117      479        0        1       20
+
+=== capraz | RandomForest | egitim: CICIoT2023 -> test: CICIoT2025 ===
+dogruluk=0.4684  makro F1=0.409  ikili F1=0.5248  test satiri=106,590
+              precision    recall  f1-score   support
+
+      benign     0.7123    0.3459    0.4657     67543
+       recon     0.8435    0.8609    0.8521     27828
+        mitm     0.0341    0.2046    0.0585      7361
+         web     0.9251    0.4327    0.5896      2399
+  bruteforce     0.4599    0.0432    0.0789      1459
+
+    accuracy                         0.4684    106590
+   macro avg     0.5950    0.3775    0.4090    106590
+weighted avg     0.7010    0.4684    0.5359    106590
+karisiklik matrisi (satir=gercek, sutun=tahmin, sira=benign,recon,mitm,web,bruteforce)
+   23364     2120    41960       41       58
+    3367    23958      458       34       11
+    4686     1166     1506        3        0
+     684      597       75     1038        5
+     701      562      127        6       63
+
+=== capraz | HistGB | egitim: CICIoT2025 -> test: CICIoT2023 ===
+dogruluk=0.7093  makro F1=0.3466  ikili F1=0.7729  test satiri=331,704
+              precision    recall  f1-score   support
+
+      benign     0.7443    0.6339    0.6847    150000
+       recon     0.7338    0.8837    0.8018    157281
+        mitm     0.0678    0.0373    0.0481     19717
+         web     0.0076    0.0016    0.0027      3089
+  bruteforce     0.1496    0.2820    0.1955      1617
+
+    accuracy                         0.7093    331704
+   macro avg     0.3406    0.3677    0.3466    331704
+weighted avg     0.6894    0.7093    0.6937    331704
+karisiklik matrisi (satir=gercek, sutun=tahmin, sira=benign,recon,mitm,web,bruteforce)
+   95092    44115     8832      585     1376
+   16719   138984      917       32      629
+   14065     4425      735       38      454
+    1451     1162      337        5      134
+     427      712       20        2      456
+
+=== capraz | HistGB | egitim: CICIoT2023 -> test: CICIoT2025 ===
+dogruluk=0.4085  makro F1=0.4453  ikili F1=0.4739  test satiri=106,590
+              precision    recall  f1-score   support
+
+      benign     0.6084    0.2642    0.3684     67543
+       recon     0.9209    0.7973    0.8547     27828
+        mitm     0.0315    0.2121    0.0549      7361
+         web     0.5302    0.6519    0.5848      2399
+  bruteforce     0.5793    0.2653    0.3639      1459
+
+    accuracy                         0.4085    106590
+   macro avg     0.5341    0.4381    0.4453    106590
+weighted avg     0.6480    0.4085    0.4785    106590
+karisiklik matrisi (satir=gercek, sutun=tahmin, sira=benign,recon,mitm,web,bruteforce)
+   17845     1376    47060     1040      222
+    4620    22187      804      160       57
+    5461      274     1561       63        2
+     743       29       63     1564        0
+     663      226       60      123      387

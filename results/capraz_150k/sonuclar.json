@@ -1,0 +1,410 @@
+{
+ "veri": "C:\\Users\\ocosk\\Downloads\\CICIoT2023_v2_Birlesik\\CICIoT2023_v2_birlesik.csv",
+ "satir": 331704,
+ "oznitelikler": [
+  "network_fragmentation-score",
+  "network_fragmented-packets",
+  "network_header-length_avg",
+  "network_header-length_max",
+  "network_header-length_min",
+  "network_header-length_std_deviation",
+  "network_interval-packets",
+  "network_ip-flags_avg",
+  "network_ip-flags_max",
+  "network_ip-flags_min",
+  "network_ip-flags_std_deviation",
+  "network_ip-length_avg",
+  "network_ip-length_max",
+  "network_ip-length_min",
+  "network_ip-length_std_deviation",
+  "network_ips_all_count",
+  "network_ips_dst_count",
+  "network_ips_src_count",
+  "network_macs_all_count",
+  "network_macs_src_count",
+  "network_mss_avg",
+  "network_mss_max",
+  "network_mss_min",
+  "network_mss_std_deviation",
+  "network_packet-size_avg",
+  "network_packet-size_max",
+  "network_packet-size_min",
+  "network_packet-size_std_deviation",
+  "network_packets_all_count",
+  "network_packets_dst_count",
+  "network_packets_src_count",
+  "network_payload-length_avg",
+  "network_payload-length_max",
+  "network_payload-length_min",
+  "network_payload-length_std_deviation",
+  "network_ports_all_count",
+  "network_ports_dst_count",
+  "network_ports_src_count",
+  "network_protocols_all_count",
+  "network_protocols_dst_count",
+  "network_protocols_src_count",
+  "network_tcp-flags-ack_count",
+  "network_tcp-flags-fin_count",
+  "network_tcp-flags-psh_count",
+  "network_tcp-flags-rst_count",
+  "network_tcp-flags-syn_count",
+  "network_tcp-flags-urg_count",
+  "network_tcp-flags_avg",
+  "network_tcp-flags_max",
+  "network_tcp-flags_min",
+  "network_tcp-flags_std_deviation",
+  "network_time-delta_avg",
+  "network_time-delta_max",
+  "network_time-delta_min",
+  "network_time-delta_std_deviation",
+  "network_ttl_avg",
+  "network_ttl_max",
+  "network_ttl_min",
+  "network_ttl_std_deviation",
+  "network_window-size_avg",
+  "network_window-size_max",
+  "network_window-size_min",
+  "network_window-size_std_deviation"
+ ],
+ "siniflar": [
+  "benign",
+  "recon",
+  "mitm",
+  "web",
+  "bruteforce"
+ ],
+ "sinif_dagilimi_2023": {
+  "recon": 157281,
+  "benign": 150000,
+  "mitm": 19717,
+  "web": 3089,
+  "bruteforce": 1617
+ },
+ "sonuclar": [
+  {
+   "senaryo": "set_ici",
+   "model": "RandomForest",
+   "egitim": "CICIoT2023",
+   "test": "CICIoT2023",
+   "n_test": 331704,
+   "accuracy": 0.9341,
+   "macro_f1": 0.7,
+   "binary_f1": 0.9775,
+   "per_class_f1": {
+    "benign": 0.9726,
+    "recon": 0.9558,
+    "mitm": 0.6743,
+    "web": 0.4626,
+    "bruteforce": 0.4347
+   },
+   "confusion": [
+    [
+     145268,
+     754,
+     3581,
+     241,
+     156
+    ],
+    [
+     1272,
+     146195,
+     6230,
+     1957,
+     1627
+    ],
+    [
+     2092,
+     1107,
+     15436,
+     609,
+     473
+    ],
+    [
+     75,
+     434,
+     594,
+     1804,
+     182
+    ],
+    [
+     21,
+     144,
+     227,
+     99,
+     1126
+    ]
+   ]
+  },
+  {
+   "senaryo": "set_ici",
+   "model": "HistGB",
+   "egitim": "CICIoT2023",
+   "test": "CICIoT2023",
+   "n_test": 331704,
+   "accuracy": 0.9226,
+   "macro_f1": 0.6684,
+   "binary_f1": 0.9771,
+   "per_class_f1": {
+    "benign": 0.9714,
+    "recon": 0.9499,
+    "mitm": 0.6638,
+    "web": 0.3542,
+    "bruteforce": 0.4027
+   },
+   "confusion": [
+    [
+     143256,
+     352,
+     5251,
+     785,
+     356
+    ],
+    [
+     732,
+     143068,
+     7284,
+     4384,
+     1813
+    ],
+    [
+     935,
+     333,
+     16390,
+     1358,
+     701
+    ],
+    [
+     21,
+     162,
+     541,
+     2108,
+     257
+    ],
+    [
+     4,
+     38,
+     201,
+     178,
+     1196
+    ]
+   ]
+  },
+  {
+   "senaryo": "capraz",
+   "model": "RandomForest",
+   "egitim": "CICIoT2025",
+   "test": "CICIoT2023",
+   "n_test": 331704,
+   "accuracy": 0.7454,
+   "macro_f1": 0.3322,
+   "binary_f1": 0.7774,
+   "per_class_f1": {
+    "benign": 0.7355,
+    "recon": 0.8252,
+    "mitm": 0.053,
+    "web": 0.032,
+    "bruteforce": 0.0153
+   },
+   "confusion": [
+    [
+     111507,
+     31848,
+     2899,
+     3352,
+     394
+    ],
+    [
+     21646,
+     134981,
+     418,
+     71,
+     165
+    ],
+    [
+     16851,
+     1917,
+     628,
+     120,
+     201
+    ],
+    [
+     2085,
+     632,
+     41,
+     108,
+     223
+    ],
+    [
+     1117,
+     479,
+     0,
+     1,
+     20
+    ]
+   ]
+  },
+  {
+   "senaryo": "capraz",
+   "model": "RandomForest",
+   "egitim": "CICIoT2023",
+   "test": "CICIoT2025",
+   "n_test": 106590,
+   "accuracy": 0.4684,
+   "macro_f1": 0.409,
+   "binary_f1": 0.5248,
+   "per_class_f1": {
+    "benign": 0.4657,
+    "recon": 0.8521,
+    "mitm": 0.0585,
+    "web": 0.5896,
+    "bruteforce": 0.0789
+   },
+   "confusion": [
+    [
+     23364,
+     2120,
+     41960,
+     41,
+     58
+    ],
+    [
+     3367,
+     23958,
+     458,
+     34,
+     11
+    ],
+    [
+     4686,
+     1166,
+     1506,
+     3,
+     0
+    ],
+    [
+     684,
+     597,
+     75,
+     1038,
+     5
+    ],
+    [
+     701,
+     562,
+     127,
+     6,
+     63
+    ]
+   ]
+  },
+  {
+   "senaryo": "capraz",
+   "model": "HistGB",
+   "egitim": "CICIoT2025",
+   "test": "CICIoT2023",
+   "n_test": 331704,
+   "accuracy": 0.7093,
+   "macro_f1": 0.3466,
+   "binary_f1": 0.7729,
+   "per_class_f1": {
+    "benign": 0.6847,
+    "recon": 0.8018,
+    "mitm": 0.0481,
+    "web": 0.0027,
+    "bruteforce": 0.1955
+   },
+   "confusion": [
+    [
+     95092,
+     44115,
+     8832,
+     585,
+     1376
+    ],
+    [
+     16719,
+     138984,
+     917,
+     32,
+     629
+    ],
+    [
+     14065,
+     4425,
+     735,
+     38,
+     454
+    ],
+    [
+     1451,
+     1162,
+     337,
+     5,
+     134
+    ],
+    [
+     427,
+     712,
+     20,
+     2,
+     456
+    ]
+   ]
+  },
+  {
+   "senaryo": "capraz",
+   "model": "HistGB",
+   "egitim": "CICIoT2023",
+   "test": "CICIoT2025",
+   "n_test": 106590,
+   "accuracy": 0.4085,
+   "macro_f1": 0.4453,
+   "binary_f1": 0.4739,
+   "per_class_f1": {
+    "benign": 0.3684,
+    "recon": 0.8547,
+    "mitm": 0.0549,
+    "web": 0.5848,
+    "bruteforce": 0.3639
+   },
+   "confusion": [
+    [
+     17845,
+     1376,
+     47060,
+     1040,
+     222
+    ],
+    [
+     4620,
+     22187,
+     804,
+     160,
+     57
+    ],
+    [
+     5461,
+     274,
+     1561,
+     63,
+     2
+    ],
+    [
+     743,
+     29,
+     63,
+     1564,
+     0
+    ],
+    [
+     663,
+     226,
+     60,
+     123,
+     387
+    ]
+   ]
+  }
+ ],
+ "sure_sn": 261
+}
