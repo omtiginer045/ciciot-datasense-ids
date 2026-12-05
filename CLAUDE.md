@@ -100,12 +100,21 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 4. ✅ `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. ✅ (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. ✅ `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
-7. Arayüz iskeleti · 8. Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
+7. ✅ Arayüz iskeleti · 8. Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
 14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 7. adım (arayüz iskeleti: `app/main.py`, Streamlit çok sayfalı yapı, ortak veri/model yükleme).
+- Sıradaki iş: 8. adım (Ana sayfa içeriği: `app/views/home.py`).
+- Arayüz yapısı (7. adım): `app/main.py` `st.navigation` + `st.Page` ile 5 sayfa (sayfa adları/sırası orada;
+  kodları `app/views/`: `home`, `dataset`, `model_test`, `cross`, `about`; adresler `/dataset` vb.). `pages/`
+  klasörü KULLANILMAZ. `app/common.py`: yollar (repo köküne göre), `get_results()` (`st.cache_data`),
+  `get_model(model_id)` (`st.cache_resource`, `load_model` sarmalayıcı), `get_sample()`, `AppDataError`
+  (Türkçe mesaj) + `show_error`, kenar çubuğu (`render_sidebar`; seçim `selected_dataset()` /
+  `selected_model_id()`, öntanımlı `default_models`). Kenar çubuğu modeli AÇMAZ, yalnız `check_model_files`
+  ile kartı/sürümü/dosyayı denetler (RF ~28 MB). `app/charts.py`: `confusion_figure` (sınıf sırası `classes`,
+  satır = gerçek, `normalize=True` satır oranı). Testler: `tests/test_app.py` (AppTest; yol/ayar değişikliği
+  `monkeypatch.setattr(common, "RESULTS_JSON" | "MODELS_DIR", ...)` ile).
 - Arayüz sonuç JSON'u: `app/data/sonuclar_arayuz.json`, yalnızca `scripts/export_results.py` ile üretilir (elle
   düzenlenmez; `results/` altına yazılmaz). Kaynak: `results/{benign_150k,tum_veri,capraz_150k}/sonuclar.json`
   (+ `ozet.csv` tutarlılık denetimi) ve `models/model_card.json`. Alanlar: `classes` (karışıklık matrisi sırası,
