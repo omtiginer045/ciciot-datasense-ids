@@ -18,6 +18,11 @@ META_COLUMNS: tuple[str, ...] = ("label_full", "label1", "label2", "timestamp_st
 # Varsa okunan isteğe bağlı kolonlar (modele girmez; yalnızca bilgi amaçlı).
 OPTIONAL_COLUMNS: tuple[str, ...] = ("device_mac",)
 GROUP_COLUMN = "grp"
+# İsteğe bağlı: satırın kaynak dosyadaki sırası (0 = ilk veri satırı, boş pencereler dahil
+# sayılır) ve birden çok dosya okunduğunda dosyanın sırası. Ayrılan test katının satırlarını
+# orijinal CSV'de geri bulmak için (scripts/make_sample.py). Modele girmez.
+ROW_ID_COLUMN = "row_id"
+SOURCE_COLUMN = "source"
 CHUNKSIZE = 200_000
 BLOCK_SIZE = 300
 
@@ -46,13 +51,16 @@ def read_header(path) -> list[str]:
         return pd.read_csv(src, nrows=0).columns.tolist()
 
 
-def read_dataset(path, name: str | None = None, chunksize: int = CHUNKSIZE) -> pd.DataFrame:
+def read_dataset(path, name: str | None = None, chunksize: int = CHUNKSIZE,
+                 row_id: bool = False) -> pd.DataFrame:
     """CSV'yi parça parça okur; yalnızca öznitelikleri ve meta kolonları alır.
 
     * Öznitelikler float32 okunur.
     * Boş pencereler (`network_packets_all_count == 0`) atılır.
     * Sonsuz ve eksik öznitelik değerleri 0 yapılır.
     * `name` verilirse `dataset` kolonuna yazılır.
+    * `row_id` True ise satırın dosyadaki sırası `row_id` kolonuna yazılır (boş pencereler
+      atılmadan önceki numara; diğer kolonları ve satır sırasını değiştirmez).
     Sınıf filtresi burada yapılmaz (bkz. `filter_classes`).
     """
     path = Path(path).expanduser()
@@ -65,9 +73,12 @@ def read_dataset(path, name: str | None = None, chunksize: int = CHUNKSIZE) -> p
     usecols = [*FEATURES, *META_COLUMNS, *(c for c in OPTIONAL_COLUMNS if c in header)]
     dtypes = {c: "float32" for c in FEATURES}
 
-    parts = []
+    parts, offset = [], 0
     with open_csv(path) as src:
         for chunk in pd.read_csv(src, usecols=usecols, dtype=dtypes, chunksize=chunksize, low_memory=False):
+            if row_id:
+                chunk[ROW_ID_COLUMN] = np.arange(offset, offset + len(chunk), dtype=np.int64)
+            offset += len(chunk)
             parts.append(chunk[chunk["network_packets_all_count"] > 0])  # boş pencereleri at
     df = pd.concat(parts, ignore_index=True)
     feats = list(FEATURES)
@@ -111,8 +122,23 @@ def add_groups(df: pd.DataFrame, block: int = BLOCK_SIZE) -> pd.DataFrame:
 
 
 def load_dataset(path, name: str | None = None, benign_sample: int = 0,
-                 chunksize: int = CHUNKSIZE, block: int = BLOCK_SIZE) -> pd.DataFrame:
-    """Okuma → 5 sınıf → (isteğe bağlı) benign örneklemi → gruplar; test_2023.py'deki sırayla."""
-    df = filter_classes(read_dataset(path, name, chunksize=chunksize))
+                 chunksize: int = CHUNKSIZE, block: int = BLOCK_SIZE, row_id: bool = False) -> pd.DataFrame:
+    """Okuma → 5 sınıf → (isteğe bağlı) benign örneklemi → gruplar; test_2023.py'deki sırayla.
+
+    `path` tek dosya ya da dosya listesi olabilir (2025: saldırı + benign arşivleri). Birden
+    çok dosya verilen sırayla okunup alt alta eklenir (test_2023.py'deki 2025 okuması gibi);
+    `row_id` istenirse dosyanın sırası `source` kolonuna yazılır.
+    """
+    paths = [path] if isinstance(path, (str, Path)) else list(path)
+    if not paths:
+        raise ValueError("En az bir veri dosyası verilmeli")
+    parts = []
+    for i, p in enumerate(paths):
+        part = read_dataset(p, name, chunksize=chunksize, row_id=row_id)
+        if row_id and len(paths) > 1:
+            part[SOURCE_COLUMN] = i
+        parts.append(part)
+    df = parts[0] if len(parts) == 1 else pd.concat(parts, ignore_index=True)
+    df = filter_classes(df)
     df = sample_benign(df, benign_sample)
     return add_groups(df, block=block)

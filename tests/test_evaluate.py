@@ -118,7 +118,9 @@ def test_cross_validate_needs_groups_or_splits(data):
 # ------------------------------------------------------------------ rastgele bölme yasağı
 def test_no_random_split_in_src():
     banned = {"train_test_split", "KFold", "StratifiedKFold", "ShuffleSplit", "StratifiedShuffleSplit"}
-    for path in (REPO_ROOT / "src").rglob("*.py"):
+    paths = [*(REPO_ROOT / "src").rglob("*.py"), *(REPO_ROOT / "scripts").rglob("*.py")]
+    assert any(p.parent.name == "scripts" for p in paths)
+    for path in paths:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         used = set()
         for node in ast.walk(tree):

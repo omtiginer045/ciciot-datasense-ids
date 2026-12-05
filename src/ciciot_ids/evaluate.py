@@ -5,6 +5,7 @@ döngüsüyle birebir aynıdır (testlerde karşılaştırılır). Bölme yalnı
 StratifiedGroupKFold ile yapılır: aynı gruptaki (ardışık 300 pencere) satırlar hep
 aynı katta kalır.
 """
+import hashlib
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -13,7 +14,8 @@ from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassif
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 from sklearn.model_selection import StratifiedGroupKFold
 
-from .features import CLASSES
+from .data import GROUP_COLUMN, load_dataset
+from .features import CLASSES, TARGET_COLUMN
 
 # Kısa ad → raporlarda kullanılan model adı (test_2023.py ile aynı).
 MODEL_NAMES: dict[str, str] = {"rf": "RandomForest", "hgb": "HistGB"}
@@ -46,6 +48,41 @@ def make_splits(y, groups, n_splits: int = N_SPLITS) -> list[tuple[np.ndarray, n
     y = np.asarray(y)
     sgk = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=SPLIT_SEED)
     return list(sgk.split(np.zeros((len(y), 1)), y, np.asarray(groups)))
+
+
+def holdout_split(y, groups, holdout_fold: int, n_splits: int = N_SPLITS) -> tuple[np.ndarray, np.ndarray]:
+    """Demo modeli için tek bölme: `make_splits` katlarından biri test olarak ayrılır.
+
+    `holdout_fold` 1'den başlar (1..n_splits); diğer katlar eğitimdir. Bölme
+    `make_splits` ile aynıdır, yani aynı veri + aynı gruplar her zaman aynı satırları ayırır.
+    (eğitim, ayrılan test) indeksleri döner.
+    """
+    if not 1 <= holdout_fold <= n_splits:
+        raise ValueError(f"Ayrılan kat 1 ile {n_splits} arasında olmalı (verilen: {holdout_fold})")
+    return make_splits(y, groups, n_splits)[holdout_fold - 1]
+
+
+def load_holdout_split(paths, name: str, benign_sample: int, holdout_fold: int,
+                       n_splits: int = N_SPLITS, row_id: bool = False):
+    """Okuma + 5 sınıf + benign örneklemi + gruplar + bölme; (tablo, eğitim, ayrılan test).
+
+    scripts/train_model.py ve scripts/make_sample.py bu tek fonksiyonu kullanır; böylece
+    örnek CSV, modelin eğitimde görmediği aynı satırlardan üretilir.
+    """
+    df = load_dataset(paths, name, benign_sample=benign_sample, row_id=row_id)
+    tr, te = holdout_split(np.asarray(df[TARGET_COLUMN]), np.asarray(df[GROUP_COLUMN]),
+                           holdout_fold, n_splits)
+    return df, tr, te
+
+
+def rows_fingerprint(df) -> str:
+    """Satır kümesinin SHA-256 özeti (grup + `timestamp_start`, sırasız, tekrarlar dahil).
+
+    Model kartına ayrılan katın özeti olarak yazılır; scripts/make_sample.py aynı okuma ve
+    bölmeyle aynı satırları bulduğunu bununla doğrular.
+    """
+    keys = sorted((df[GROUP_COLUMN].astype(str) + "|" + df["timestamp_start"].astype(str)).tolist())
+    return hashlib.sha256("\n".join(keys).encode("utf-8")).hexdigest()
 
 
 def score(y_true, y_pred) -> dict:

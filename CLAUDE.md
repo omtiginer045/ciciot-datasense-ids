@@ -70,7 +70,8 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 - Kurulum: `pip install -r requirements.txt` (proje için ayrı `.venv` önerilir)
 - Test: `pytest`
 - Arayüz: `streamlit run app/main.py`
-- Model eğitimi (kullanıcı bilgisayarı): `python scripts/train_model.py ...`
+- Model eğitimi (kullanıcı bilgisayarı): `python scripts/train_model.py --dataset ... --model rf|hgb --csv ... --benign-sample ...`
+- Örnek CSV (kullanıcı bilgisayarı, eğitimden sonra): `python scripts/make_sample.py --csv ...`
 
 ## Kod üslubu
 - Arayüz metinleri Türkçe.
@@ -95,7 +96,7 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 1. ✅ CLAUDE.md + `.gitignore`
 2. ✅ `requirements.txt`, `pyproject.toml`, `src/ciciot_ids/features.py`
 3. ✅ `data.py` + `evaluate.py` (`test_2023.py` ile birebir aynı gruplar/skorlar)
-4. `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
+4. ✅ `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
 7. Arayüz iskeleti · 8. Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
@@ -103,7 +104,14 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 4. adım (`src/ciciot_ids/model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`).
+- Sıradaki iş: 5. adım (kullanıcıda tam veriyle eğitim → `models/` + yeni `data/ornek_ciciot2023_v2.csv`; 2025 modeli).
+- Model kartı: `models/model_card.json` tek dosya; `models[<model_id>]` (ör. `ciciot2023_rf`, dosya
+  `<model_id>.joblib`) ve `samples[<dosya adı>]` (örnek CSV'nin hangi modellerin ayrılan katından üretildiği).
+  Ayrılan kat 1'den numaralı (`--holdout-fold`, varsayılan 1); kartta `holdout_fingerprint` var, `make_sample.py`
+  aynı okuma + örneklem + bölmeyle bulduğu katı bununla doğrular. Bütün 2023 modelleri aynı `--benign-sample`
+  ve `--holdout-fold` ile eğitilmeli (yoksa `make_sample.py` `--model-id` ister).
+- Modeller `prepare_features` çıktısıyla (DataFrame) eğitilir; `feature_names_in_` FEATURES ile aynı olmalı
+  (`save_model`/`load_model` denetler). Kart sklearn sürümü kuruluyla farklıysa `load_model` hata verir.
 - Test süresi: scikit-learn 1.9.1'de `class_weight='balanced'` HGB her eğitime ~3-4 sn sabit süre ekler;
   testlerde HGB az iterasyonla ve `class_weight=None` ile (iki tarafta aynı ayar) çalıştırılır.
 - Çapraz sonuç farkı: `results/capraz_150k/` (`test_2023.py --capraz --benign-orneklem 150000`, tam veri) ile
