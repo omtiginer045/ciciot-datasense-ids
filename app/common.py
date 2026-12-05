@@ -7,17 +7,19 @@ fonksiyonlarla okur; sonuç sayıları `app/data/sonuclar_arayuz.json`'dan gelir
 Hatalar (`AppDataError`) Türkçe ve ne yapılacağını söyleyen mesajlar taşır; sayfalar bunları
 `show_error` ile gösterir, uygulama çökmez.
 """
+import io
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
 import pandas as pd
 import streamlit as st
 
-from ciciot_ids import model_io
+from ciciot_ids import evaluate, model_io
 from ciciot_ids.features import (CLASSES, EXCLUDED_FEATURES, FEATURE_PREFIX, FEATURES, ID_COLUMNS,
                                  LABEL_COLUMNS, LEAK_COLUMNS, LIST_SUFFIXES, LOG_PREFIX, TARGET_COLUMN,
-                                 TIME_COLUMNS)
+                                 TIME_COLUMNS, missing_features)
 
 # --- Yollar (tek yerde) ---
 APP_DIR = Path(__file__).resolve().parent
@@ -204,6 +206,11 @@ def fmt_pct(share: float) -> str:
     """Oran (0–1) Türkçe yüzde olarak: %23,4; %1'in altında iki basamak (%0,23)."""
     digits = 2 if share < 0.01 else 1
     return "%" + f"{100 * share:.{digits}f}".replace(".", ",")
+
+
+def fmt_decimal(value: float, digits: int = 1) -> str:
+    """Ondalık sayı, Türkçe virgülle (ör. 28,3)."""
+    return f"{value:.{digits}f}".replace(".", ",")
 
 
 # --- Veri seti sayfası: sınıf dağılımları ---
@@ -542,6 +549,273 @@ def _read_sample_cached(path: str) -> pd.DataFrame:
 def get_sample(name: str = DEFAULT_SAMPLE) -> pd.DataFrame:
     """Repodaki örnek CSV (önbellekli; her çağrı ayrı bir kopya döner)."""
     return _read_sample_cached(str(DATA_DIR / name))
+
+
+def sample_info(model_dir: Path, name: str = DEFAULT_SAMPLE) -> dict | None:
+    """Örnek CSV'nin model kartındaki kaydı (`samples[<ad>]`: veri seti, hangi modellerin ayrılan
+    katından üretildiği, kat, özet); kayıt yoksa None. Kart, örneğin kaynağının tek doğru yeridir."""
+    return model_io.read_cards(model_dir)["samples"].get(name)
+
+
+# --- Model testi ---
+# Test verisinin seçili modele göre türü (CLAUDE.md 6. kural: gösterilen model test edildiği
+# satırlarla eğitilmiş olamaz).
+CONTEXT_HOLDOUT = "holdout"   # örnek CSV bu modelin ayrılan katından: eğitimde görülmemiş, set içi
+CONTEXT_CROSS = "cross"       # örnek CSV başka veri setinden: çapraz test (ör. 2025 modeli → 2023 örneği)
+CONTEXT_SEEN = "seen"         # örnek aynı setten ama bu modelin ayrılan katından değil: skor gösterilmez
+CONTEXT_UNKNOWN = "unknown"   # kullanıcının yüklediği CSV: satırların kaynağı bilinmiyor
+
+EMPTY_WINDOW_COLUMN = "network_packets_all_count"   # 0 ise boş pencere (eğitim ve testten çıkarılır)
+MAX_LISTED = 8                # hata mesajlarında adı yazılan en fazla kolon
+NO_LABEL = "(boş)"            # etiket hücresi boş olan satırlar
+
+
+def _listed(columns: list[str]) -> str:
+    shown = ", ".join(f"`{c}`" for c in columns[:MAX_LISTED])
+    return shown + (f" ve {len(columns) - MAX_LISTED} kolon daha" if len(columns) > MAX_LISTED else "")
+
+
+def read_uploaded_csv(data: bytes, name: str) -> pd.DataFrame:
+    """Kullanıcının yüklediği CSV'yi okur; okunamazsa ya da satırı yoksa Türkçe AppDataError."""
+    try:
+        df = pd.read_csv(io.BytesIO(data), low_memory=False)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError, ValueError) as exc:
+        raise AppDataError(f"'{name}' CSV olarak okunamadı: {exc}. Virgülle ayrılmış, başlık satırlı ve "
+                           f"UTF-8 kodlu bir CSV yükleyin.") from exc
+    if df.empty:
+        raise AppDataError(f"'{name}' dosyasında veri satırı yok.")
+    return df
+
+
+@st.cache_data(show_spinner="CSV okunuyor…", max_entries=4)
+def get_uploaded_csv(data: bytes, name: str) -> pd.DataFrame:
+    """`read_uploaded_csv` (önbellekli: sayfadaki her etkileşimde dosya yeniden ayrıştırılmaz)."""
+    return read_uploaded_csv(data, name)
+
+
+@dataclass
+class PreparedInput:
+    """Tahmine hazırlanmış test tablosu ve girdi denetiminin özeti."""
+    data: pd.DataFrame                 # boş pencereleri atılmış satırlar (indeks: girdideki satır sırası)
+    n_input: int                       # girdideki satır sayısı
+    n_empty: int                       # atılan boş pencere sayısı
+    dropped: dict[str, list[str]]      # modele girmeyen kolonlar: grup anahtarı → kolonlar (COLUMN_GROUPS sırası)
+    has_labels: bool                   # `label2` kolonu var mı
+    n_labeled: int                     # etiketi 5 sınıftan biri olan satır sayısı (metrikler bunlarla)
+    other_labels: dict[str, int]       # 5 sınıfın dışındaki etiketler → satır sayısı
+
+
+def prepare_test_input(df: pd.DataFrame) -> PreparedInput:
+    """Girdi tablosunu denetler: 63 öznitelik var ve sayısal mı, hangi kolonlar atılacak, etiket var mı.
+
+    Eksik ya da sayısal olmayan öznitelikte Türkçe AppDataError. Boş pencereler
+    (`network_packets_all_count == 0`) eğitimde olduğu gibi testten de çıkarılır. Modele girmeyen
+    kolonlar (etiket, kimlik, zaman, `attacker_packets`, liste, `log_*`, tanınmayan) burada yalnızca
+    raporlanır; tahminde `prepare_features` onları atar.
+    """
+    missing = missing_features(df.columns)
+    if missing:
+        raise AppDataError(
+            f"CSV'de modelin beklediği {len(FEATURES)} öznitelikten {len(missing)} tanesi eksik: {_listed(missing)}. "
+            f"Dosya bu projenin dönüştürücüsüyle (extractor/) ya da CIC IIoT 2025 (DataSense) yöntemiyle üretilmiş "
+            f"olmalı; kolon adları değiştirilmemeli.")
+    non_numeric = [c for c in FEATURES if not pd.api.types.is_numeric_dtype(df[c])]
+    if non_numeric:
+        raise AppDataError(f"Şu öznitelik kolonlarında sayı olmayan değerler var: {_listed(non_numeric)}. "
+                           f"Öznitelikler yalnızca sayı içermeli.")
+    empty = ~(df[EMPTY_WINDOW_COLUMN] > 0)
+    data = df[~empty]
+    if data.empty:
+        raise AppDataError(f"Bütün satırlar boş pencere (`{EMPTY_WINDOW_COLUMN}` = 0); tahmin edilecek satır yok.")
+    dropped = {k: cols for k, cols in column_groups(df.columns).items() if k != "feature" and cols}
+    has_labels = TARGET_COLUMN in data.columns
+    n_labeled, other = 0, {}
+    if has_labels:
+        labels = data[TARGET_COLUMN].astype("string").fillna(NO_LABEL)
+        n_labeled = int(labels.isin(CLASSES).sum())
+        other = {str(k): int(v) for k, v in labels[~labels.isin(CLASSES)].value_counts().items()}
+    return PreparedInput(data, len(df), int(empty.sum()), dropped, has_labels, n_labeled, other)
+
+
+def labeled_mask(data: pd.DataFrame) -> pd.Series:
+    """Etiketi 5 sınıftan biri olan satırlar (etiket kolonu yoksa hepsi False)."""
+    if TARGET_COLUMN not in data.columns:
+        return pd.Series(False, index=data.index)
+    return data[TARGET_COLUMN].isin(CLASSES)
+
+
+def run_model_test(model, data: pd.DataFrame) -> dict:
+    """Tahmin ve (etiket varsa) metrikler.
+
+    Model yalnızca 63 özniteliği görür (`model_io.predict` → `prepare_features`; diğer kolonlar atılır).
+    Metrikler `evaluate.score` ile, etiketi 5 sınıftan biri olan satırlarda hesaplanır: makro F1,
+    ikili F1, sınıf F1'leri, karışıklık matrisi (CLASSES sırası). Etiket yoksa `metrics` None.
+    """
+    out = model_io.predict(model, data)
+    mask = labeled_mask(data)
+    metrics = None
+    if mask.any():
+        metrics = evaluate.score(data.loc[mask, TARGET_COLUMN], out.loc[mask, model_io.PREDICTION_COLUMN])
+    return {"predictions": out, "metrics": metrics}
+
+
+@st.cache_data(show_spinner="Tahmin yapılıyor…", max_entries=8)
+def _run_model_test_cached(model_dir: str, model_id: str, data: pd.DataFrame) -> dict:
+    model, _ = _load_model_cached(model_dir, model_id)
+    return run_model_test(model, data)
+
+
+def get_model_test(model_id: str, data: pd.DataFrame) -> dict:
+    """`run_model_test` (önbellekli; aynı model + aynı tabloyla sayfadaki etkileşimlerde yeniden tahmin yapılmaz)."""
+    return _run_model_test_cached(str(MODELS_DIR), model_id, data)
+
+
+def evaluation_context(card: dict, sample: dict | None) -> str:
+    """Test verisinin seçili modele göre türü (CONTEXT_*).
+
+    `sample` örnek CSV'nin kart kaydıdır (`sample_info`); yüklenen CSV için None. Örnek, modelin
+    ayrılan katından sayılması için modelin kimliği `from_holdout_of`'ta olmalı ve kat özetleri
+    (`holdout_fingerprint`) aynı olmalı.
+    """
+    if sample is None:
+        return CONTEXT_UNKNOWN
+    if card.get("dataset") != sample.get("dataset"):
+        return CONTEXT_CROSS
+    split = card.get("split", {})
+    same_rows = split.get("holdout_fingerprint") == sample.get("holdout_fingerprint")
+    if card.get("model_id") in sample.get("from_holdout_of", []) and same_rows:
+        return CONTEXT_HOLDOUT
+    return CONTEXT_SEEN
+
+
+def card_algorithm(card: dict) -> str:
+    """Kartta algoritmanın adı (sonuç JSON'undaki `model` adıyla aynı: RandomForest, HistGB)."""
+    model = card.get("model")
+    return model.get("name", "?") if isinstance(model, dict) else str(model)
+
+
+def reference_scores(results: dict | None, card: dict, context: str, sample: dict | None) -> list[dict]:
+    """Bu testin yan yana konacağı kayıtlı skorlar: kind, label (kısa ad), detail, scores, source.
+
+    Ayrılan kat testinde: modelin ayrılan kat skoru (kart; katın bütünü) ve aynı veri/algoritmanın
+    4 katlı set içi skoru (JSON `models[<id>].holdout.comparable_cv`). Çapraz testte: aynı yön ve
+    algoritmanın çapraz kaydı (`capraz_150k`). JSON yoksa yalnızca karttaki kayıt döner.
+    """
+    refs = []
+    if context == CONTEXT_HOLDOUT and card.get("holdout_scores"):
+        split = card.get("split", {})
+        refs.append({"kind": "holdout",
+                     "label": f"Ayrılan kat {split.get('holdout_fold', '?')}",
+                     "detail": "Demo modelinin ayrılan katının bütünü (tek kat)",
+                     "scores": card["holdout_scores"], "source": "models/model_card.json"})
+    if results is None:
+        return refs
+    if context == CONTEXT_HOLDOUT:
+        cv_id = results["models"].get(card.get("model_id"), {}).get("holdout", {}).get("comparable_cv")
+        record = next((r for r in results["within_cv"] if r["id"] == cv_id), None)
+        if record is not None:
+            refs.append({"kind": "within_cv", "label": "4 katlı set içi",
+                         "detail": f"{record['run']} koşusu; 4 katın birlikte skoru (aynı veri ve algoritma)",
+                         "scores": record["scores"], "source": record["source"]})
+    elif context == CONTEXT_CROSS and sample is not None:
+        run = HEADLINE_RUNS[SCENARIO_CROSS]
+        record = find_record(results, SCENARIO_CROSS, card.get("dataset"), sample.get("dataset"),
+                             card_algorithm(card), run)
+        if record is not None:
+            refs.append({"kind": "cross",
+                         "label": f"Çapraz {arrow_label(record['train'], record['test'])}",
+                         "detail": f"{run} koşusu; bir setin tamamıyla eğitim, diğer setin tamamında test",
+                         "scores": record["scores"], "source": record["source"]})
+    return refs
+
+
+THIS_TEST = "Bu test"
+
+
+def score_table(metrics: dict, refs: list[dict], this_detail: str) -> pd.DataFrame:
+    """Bu testin ve kayıtlı skorların özeti: satır = kayıt; makro F1, ikili F1, doğruluk, test satırı."""
+    rows = [{"label": THIS_TEST, "detail": this_detail, "scores": metrics, "source": "bu sayfada hesaplandı"}, *refs]
+    return pd.DataFrame([{
+        "Kayıt": r["label"],
+        "Açıklama": r["detail"],
+        "Test satırı": fmt_int(r["scores"]["n_test"]),
+        "Makro F1": fmt_score(r["scores"].get("macro_f1")),
+        "İkili F1": fmt_score(r["scores"].get("binary_f1")),
+        "Doğruluk": fmt_score(r["scores"].get("accuracy")),
+        "Kaynak": r["source"],
+    } for r in rows])
+
+
+def confusion_support(confusion) -> dict[str, int]:
+    """Karışıklık matrisinin satır toplamları = sınıf başına test satırı (CLASSES sırası)."""
+    return {c: int(sum(row)) for c, row in zip(CLASSES, confusion)}
+
+
+def class_score_table(metrics: dict, refs: list[dict]) -> pd.DataFrame:
+    """Sınıf bazında F1: satır = sınıf; bu testin destek ve F1'i, yanında kayıtlı skorların F1'i."""
+    support = confusion_support(metrics["confusion"])
+    rows = []
+    for c in CLASSES:
+        row = {"Sınıf": c, "Test satırı": fmt_int(support[c]), f"F1 ({THIS_TEST.lower()})": fmt_score(metrics["per_class_f1"][c])}
+        for r in refs:
+            row[f"F1 ({r['label']})"] = fmt_score(r["scores"]["per_class_f1"].get(c))
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def complete_class_rows(metrics: dict, holdout_scores: dict) -> list[dict]:
+    """Ayrılan kattaki satırlarının TAMAMI bu testte olan sınıflar ve karışıklık matrisi satırlarının
+    kartla aynı olup olmadığı.
+
+    Aynı satırlar + aynı model → aynı tahminler; bu sınıfların matris satırı kartın ayrılan kat
+    matrisindeki satırla birebir aynı olmalıdır (örnek CSV'nin gerçekten ayrılan kattan geldiğinin
+    bağımsız bir denetimi). Liste: class, rows, match.
+    """
+    ours, theirs = confusion_support(metrics["confusion"]), confusion_support(holdout_scores["confusion"])
+    out = []
+    for i, c in enumerate(CLASSES):
+        if ours[c] and ours[c] == theirs[c]:
+            out.append({"class": c, "rows": ours[c],
+                        "match": list(metrics["confusion"][i]) == list(holdout_scores["confusion"][i])})
+    return out
+
+
+PRED_ROW, PRED_TRUE, PRED_PRED, PRED_PROB, PRED_OK = "Satır", "Gerçek sınıf", "Tahmin", "Tahmin olasılığı", "Doğru mu"
+
+
+def prediction_table(data: pd.DataFrame, predictions: pd.DataFrame) -> pd.DataFrame:
+    """Satır bazında tahmin tablosu (indirme ve önizleme için).
+
+    Satır: girdideki veri satırının sırası (1'den; başlık hariç). Etiket varsa gerçek sınıf ve
+    doğru/yanlış; sınıf olasılıkları CLASSES sırasıyla.
+    """
+    pred = predictions[model_io.PREDICTION_COLUMN]
+    table = pd.DataFrame({PRED_ROW: data.index + 1}, index=data.index)
+    if TARGET_COLUMN in data.columns:
+        table[PRED_TRUE] = data[TARGET_COLUMN]
+    table[PRED_PRED] = pred
+    proba = [f"{model_io.PROBA_PREFIX}{c}" for c in CLASSES]
+    if all(p in predictions.columns for p in proba):
+        table[PRED_PROB] = predictions[proba].max(axis=1).round(4)
+    if TARGET_COLUMN in data.columns:
+        table[PRED_OK] = (data[TARGET_COLUMN] == pred).where(labeled_mask(data))
+    for c, p in zip(CLASSES, proba):
+        if p in predictions.columns:
+            table[f"Olasılık: {c}"] = predictions[p].round(4)
+    return table.reset_index(drop=True)
+
+
+def prediction_counts(data: pd.DataFrame, predictions: pd.DataFrame) -> pd.DataFrame:
+    """Sınıf başına tahmin edilen satır sayısı ve payı; etiket varsa gerçek satır sayısı (CLASSES sırası)."""
+    pred = predictions[model_io.PREDICTION_COLUMN].value_counts()
+    total = int(pred.sum())
+    rows = []
+    for c in CLASSES:
+        row = {"Sınıf": c, "Tahmin edilen satır": fmt_int(pred.get(c, 0)), "Tahminlerdeki payı": fmt_pct(pred.get(c, 0) / total)}
+        if TARGET_COLUMN in data.columns:
+            row["Gerçek satır"] = fmt_int((data[TARGET_COLUMN] == c).sum())
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 # --- Gösterim ---

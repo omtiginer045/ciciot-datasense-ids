@@ -100,12 +100,12 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 4. ✅ `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. ✅ (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. ✅ `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
-7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. ✅ Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
+7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. ✅ Veri seti · 10–11. ✅ Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
 14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 10. adım (Model testi sayfası, `app/views/model_test.py`; 10–11. adımlar birlikte bu sayfa).
+- Sıradaki iş: 12. adım (Çapraz karşılaştırma sayfası, `app/views/cross.py`).
 - Arayüz yapısı (7. adım): `app/main.py` `st.navigation` + `st.Page` ile 5 sayfa (sayfa adları/sırası/simgeleri
   `common.PAGES`'te (`PageSpec`; 8. adımda main.py'den taşındı), `common.page_path(spec)` → `st.page_link` yolu;
   kodları `app/views/`: `home`, `dataset`, `model_test`, `cross`, `about`; adresler `/dataset` vb.). `pages/`
@@ -139,6 +139,27 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
   `common.same_distribution` ile hesaplanır. Sayı biçimi `fmt_pct` (%23,4; %1 altı iki basamak: %0,23).
   `features.py`'ye `FEATURE_PREFIX`, `LOG_PREFIX` eklendi. JSON yoksa dağılım yerine uyarı, öznitelik ve örnek
   yine görünür; örnek CSV yoksa o bölümde Türkçe `st.error`. Testler: `tests/test_dataset_page.py`.
+- Model testi sayfası (10–11. adım, `app/views/model_test.py`): kenar çubuğundaki model `get_model` ile YALNIZ
+  bu sayfada açılır. Bölümler: model bilgisi (karttan: algoritma, eğitim seti/satırı, dosya boyutu, bölme, sürüm;
+  açılır kutuda eğitim dağılımı + hiperparametreler), test verisi (radyo: repodaki örnek CSV / `st.file_uploader`
+  ile kendi CSV'si), girdi denetimi (atılan kolon grupları, boş pencereler atılır), değerlendirme türü,
+  sonuçlar (etiket varsa: makro F1, ikili F1, doğruluk; kayıtlı skorlarla karşılaştırma; sınıf F1 tablosu;
+  karışıklık matrisi oran/sayı; scikit-learn raporu), tahminler (tahmin dağılımı, önizleme: her sınıftan /
+  yalnız yanlışlar / ilk satırlar, bütün tahminleri CSV indirme). Değerlendirme türü (`common.evaluation_context`,
+  örneğin kaydı KARTTAN: `common.sample_info`): `holdout` (model `from_holdout_of`'ta ve `holdout_fingerprint`
+  aynı; yeşil çerçeveli not), `cross` (model başka setle eğitilmiş, ör. `ciciot2025_hgb` → "Çapraz test
+  (2025 → 2023)" `st.warning`; ayrılan kat gibi sunulmaz), `seen` (aynı set ama ayrılan kat farklı: skor
+  GÖSTERİLMEZ, `st.error`), `unknown` (yüklenen CSV: kaynağı bilinmiyor uyarısı, skor yine hesaplanır).
+  Karşılaştırma (`common.reference_scores`): holdout → kartın `holdout_scores` (katın bütünü) + JSON
+  `models[id].holdout.comparable_cv` set içi kaydı; cross → `capraz_150k` aynı yön/algoritma kaydı; açıklama
+  `notes.holdout_vs_cv` / `notes.cross_models`. Denetim (`common.complete_class_rows`): ayrılan kattaki satırlarının
+  tamamı örnekte olan sınıfların (web, bruteforce) karışıklık matrisi satırı kartla birebir aynı olmalı.
+  Yardımcılar `common.py`'de: `read_uploaded_csv`/`get_uploaded_csv`, `prepare_test_input` → `PreparedInput`
+  (eksik/sayısal olmayan öznitelikte Türkçe AppDataError), `run_model_test` (`model_io.predict` → yalnız 63
+  öznitelik; metrikler `evaluate.score`, etiketi 5 sınıftan biri olan satırlarda), `get_model_test` (önbellekli),
+  `score_table`, `class_score_table`, `prediction_table`, `prediction_counts`, `fmt_decimal`. Sayfada `st.info`
+  KULLANILMAZ (`test_app.py` dolu sayfada `len(info) == 0` bekler). Testler: `tests/test_model_test_page.py`
+  (dosya yükleme AppTest'te `at.file_uploader[0].upload(ad, bayt, "text/csv")`).
 - Arayüz sonuç JSON'u: `app/data/sonuclar_arayuz.json`, yalnızca `scripts/export_results.py` ile üretilir (elle
   düzenlenmez; `results/` altına yazılmaz). Kaynak: `results/{benign_150k,tum_veri,capraz_150k}/sonuclar.json`
   (+ `ozet.csv` tutarlılık denetimi) ve `models/model_card.json`. Alanlar: `classes` (karışıklık matrisi sırası,
