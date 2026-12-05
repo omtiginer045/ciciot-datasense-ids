@@ -24,5 +24,5 @@ def repo_root() -> Path:
 
 @pytest.fixture(scope="session")
 def sample_df() -> pd.DataFrame:
-    """Örnek CSV (8.281 satır, 95 kolon). Testler kopyası üzerinde çalışmalı."""
+    """Örnek CSV (7.419 satır, 95 kolon; ayrıntı models/model_card.json `samples`). Testler kopyası üzerinde çalışmalı."""
     return pd.read_csv(SAMPLE_CSV, low_memory=False)

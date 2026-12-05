@@ -14,6 +14,9 @@ from conftest import REPO_ROOT, SAMPLE_CSV, load_module
 
 FAST_RF = ["--set", "n_estimators=10"]
 FAST_HGB = ["--set", "max_iter=10", "--set", "class_weight=None"]   # bkz. test_evaluate.py FAST
+# Varsayılan olmayan ayrılan kat. Örnek CSV'de bruteforce yalnızca 2 gruptur; 4. kat beş sınıfı da içerir
+# (2. katta bruteforce yok).
+HOLDOUT = 4
 
 
 @pytest.fixture(scope="module")
@@ -28,9 +31,9 @@ def make_sample():
 
 @pytest.fixture(scope="module")
 def trained_dir(tmp_path_factory, train_model):
-    """Örnek CSV ile 2023 RF ve HGB (aynı bölme, ayrılan kat 2) eğitilmiş model klasörü."""
+    """Örnek CSV ile 2023 RF ve HGB (aynı bölme, ayrılan kat HOLDOUT) eğitilmiş model klasörü."""
     out = tmp_path_factory.mktemp("models")
-    common = ["--csv", str(SAMPLE_CSV), "--out", str(out), "--holdout-fold", "2"]
+    common = ["--csv", str(SAMPLE_CSV), "--out", str(out), "--holdout-fold", str(HOLDOUT)]
     assert train_model.main([*common, "--model", "rf", *FAST_RF]) == 0
     assert train_model.main([*common, "--model", "hgb", *FAST_HGB]) == 0
     return out
@@ -62,7 +65,8 @@ def test_train_creates_model_and_card(trained_dir):
     assert td["rows"] == td["train_rows"] + td["holdout_rows"]
     assert sum(td["class_distribution"].values()) == td["rows"]
     assert sum(td["holdout_class_distribution"].values()) == td["holdout_rows"]
-    assert sp["holdout_fold"] == 2 and sp["train_folds"] == [1, 3, 4]
+    assert sp["holdout_fold"] == HOLDOUT and sp["train_folds"] == [1, 2, 3]
+    assert card["notes"] == []                      # eğitimde ve ayrılan katta beş sınıf da var
     assert sp["method"] == "StratifiedGroupKFold" and sp["n_splits"] == 4 and sp["random_state"] == 0
     assert card["model"]["params"]["n_estimators"] == 10
     assert card["model"]["param_overrides"] == {"n_estimators": 10}
@@ -75,7 +79,7 @@ def test_train_creates_model_and_card(trained_dir):
 
 def test_holdout_and_train_rows_do_not_overlap(trained_dir):
     card = read_cards(trained_dir)["models"]["ciciot2023_rf"]
-    df, tr, te = load_holdout_split([SAMPLE_CSV], "CICIoT2023", 0, 2, row_id=True)
+    df, tr, te = load_holdout_split([SAMPLE_CSV], "CICIoT2023", 0, HOLDOUT, row_id=True)
     assert len(tr) == card["training_data"]["train_rows"] and len(te) == card["training_data"]["holdout_rows"]
     assert rows_fingerprint(df.iloc[te]) == card["split"]["holdout_fingerprint"]
     assert not set(df[ROW_ID_COLUMN].iloc[tr]) & set(df[ROW_ID_COLUMN].iloc[te])     # satır düzeyi
@@ -87,7 +91,7 @@ def test_holdout_score_matches_evaluate_pipeline(trained_dir):
     # Kaydedilen modelin ayrılan kat skoru = cross_validate'in aynı kattaki skoru (numpy ile eğitim).
     card = read_cards(trained_dir)["models"]["ciciot2023_rf"]
     model, _ = load_model(trained_dir, "ciciot2023_rf")
-    df, tr, te = load_holdout_split([SAMPLE_CSV], "CICIoT2023", 0, 2)
+    df, tr, te = load_holdout_split([SAMPLE_CSV], "CICIoT2023", 0, HOLDOUT)
     X, y = df[list(FEATURES)].values, df["label2"].values
     res = cross_validate(make_models(["rf"])["RandomForest"].set_params(n_estimators=10), X, y, splits=[(tr, te)])
     assert {k: v for k, v in res.metrics.items() if k != "report"} == card["holdout_scores"]
@@ -148,7 +152,7 @@ def test_make_sample_from_holdout(tmp_path, models_copy, make_sample):
     assert out_lines[0] == src_lines[0]                                  # 95 kolon, aynı sıra
     assert len(pd.read_csv(out, nrows=0).columns) == 95
 
-    df, _, te = load_holdout_split([SAMPLE_CSV], "CICIoT2023", 0, 2, row_id=True)
+    df, _, te = load_holdout_split([SAMPLE_CSV], "CICIoT2023", 0, HOLDOUT, row_id=True)
     holdout = df.iloc[te]
     row_ids = make_sample.select_rows(holdout, cap)
     # Satırlar orijinal CSV'deki metnin birebir aynısı (liste kolonları, sayı yazımı, CRLF dahil).
@@ -167,7 +171,7 @@ def test_make_sample_from_holdout(tmp_path, models_copy, make_sample):
     info = read_cards(models_copy)["samples"]["ornek.csv"]
     assert info["rows"] == len(written) and info["columns"] == 95
     assert set(info["from_holdout_of"]) == {"ciciot2023_rf", "ciciot2023_hgb"}
-    assert info["holdout_fold"] == 2
+    assert info["holdout_fold"] == HOLDOUT
 
 
 def test_make_sample_refuses_different_data(tmp_path, models_copy, make_sample):

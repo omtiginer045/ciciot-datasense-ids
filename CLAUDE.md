@@ -97,14 +97,21 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 2. ✅ `requirements.txt`, `pyproject.toml`, `src/ciciot_ids/features.py`
 3. ✅ `data.py` + `evaluate.py` (`test_2023.py` ile birebir aynı gruplar/skorlar)
 4. ✅ `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
-5. (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
+5. ✅ (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
 7. Arayüz iskeleti · 8. Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
 14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 5. adım (kullanıcıda tam veriyle eğitim → `models/` + yeni `data/ornek_ciciot2023_v2.csv`; 2025 modeli).
+- Sıradaki iş: 6. adım (`scripts/export_results.py` + arayüz sonuç JSON'u; çapraz sonuçlar `results/capraz_150k/`) → PR.
+- `models/` (5. adım): `ciciot2023_rf` (**2023 ana modeli**; 50 MB'ın altında, küçültülmedi), `ciciot2023_hgb`,
+  `ciciot2025_hgb` (2025 modeli). Hepsi `--benign-sample 150000 --holdout-fold 1`, rapordaki hiperparametrelerle
+  (`--set` yok). Boyut, skor ve sınıf dağılımı kartta; sayılar elle yazılmaz. 2025'te benign 150 binden az
+  olduğu için örneklem uygulanmadı (kartta `benign_sample` 150000 yazar, `class_distribution` gerçeği gösterir).
+- `data/ornek_ciciot2023_v2.csv` iki 2023 modelinin ayrılan katından (kat 1) üretildi; sınıf başına ≤ 2000 satır,
+  web/bruteforce ayrılan kattaki satırların tamamı. Örnekte bruteforce yalnızca 2 grup: `test_scripts.py` ayrılan
+  kat 4'ü kullanır (2. katta bruteforce yok); örnek yeniden üretilirse bu varsayımlar gözden geçirilmeli.
 - Model kartı: `models/model_card.json` tek dosya; `models[<model_id>]` (ör. `ciciot2023_rf`, dosya
   `<model_id>.joblib`) ve `samples[<dosya adı>]` (örnek CSV'nin hangi modellerin ayrılan katından üretildiği).
   Ayrılan kat 1'den numaralı (`--holdout-fold`, varsayılan 1); kartta `holdout_fingerprint` var, `make_sample.py`

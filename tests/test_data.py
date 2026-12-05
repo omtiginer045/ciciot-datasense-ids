@@ -167,7 +167,7 @@ def test_benign_sample_ties_match_test_2023():
     pd.testing.assert_frame_equal(sample_benign(df, 3000), old_benign_sample(df, 3000))
 
 
-@pytest.mark.parametrize("n", [0, 1000, 2999])
+@pytest.mark.parametrize("n", [0, 1000, 1999])     # örnekte benign 2000: n < 2000 olmalı
 def test_pipeline_matches_test_2023(old, n):
     # Okuma + 5 sınıf + benign örneklemi + gruplar, eşit zaman damgaları dahil birebir aynı.
     ref, _ = old_pipeline(old, SAMPLE_CSV, n)
