@@ -94,7 +94,7 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 ## Yol haritası
 1. ✅ CLAUDE.md + `.gitignore`
 2. ✅ `requirements.txt`, `pyproject.toml`, `src/ciciot_ids/features.py`
-3. `data.py` + `evaluate.py` (`test_2023.py` ile birebir aynı gruplar/skorlar)
+3. ✅ `data.py` + `evaluate.py` (`test_2023.py` ile birebir aynı gruplar/skorlar)
 4. `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
@@ -103,7 +103,9 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 3. adım (`src/ciciot_ids/data.py` + `src/ciciot_ids/evaluate.py`).
+- Sıradaki iş: 4. adım (`src/ciciot_ids/model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`).
+- Test süresi: scikit-learn 1.9.1'de `class_weight='balanced'` HGB her eğitime ~3-4 sn sabit süre ekler;
+  testlerde HGB az iterasyonla ve `class_weight=None` ile (iki tarafta aynı ayar) çalıştırılır.
 - Çapraz sonuç farkı: `results/capraz_150k/` (`test_2023.py --capraz --benign-orneklem 150000`, tam veri) ile
   2025→2023 rapordakiyle aynı (makro F1: RF 0,332, HGB 0,347). 2023→2025 farklı: RF 0,409 (raporda 0,443;
   fark web sınıfında, F1 0,75 → 0,59), HGB 0,445 (raporda 0,448). En olası neden: rapordaki deney `exp.py` ile
