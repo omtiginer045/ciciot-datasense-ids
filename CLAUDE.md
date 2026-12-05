@@ -15,7 +15,7 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 - `experiments/`  `exp.py`, `test_2023.py`: rapordaki sonuçları üreten kodlar. **Geçmiş kayıt; değiştirilmez.**
 - `src/ciciot_ids/`  ortak kütüphane: öznitelik listesi, veri okuma, gruplama, metrikler, model kaydet/yükle
 - `scripts/`  model eğitimi, örnek CSV üretimi, sonuç dışa aktarımı (tam veriyle kullanıcı bilgisayarında çalışır)
-- `app/`  Streamlit + Plotly arayüzü (giriş: `app/main.py`)
+- `app/`  Streamlit + Plotly arayüzü (giriş: `app/main.py`); `app/data/sonuclar_arayuz.json` betikle üretilir
 - `models/`  eğitilmiş modeller + `model_card.json`
 - `data/`  yalnızca küçük 2023 örnek CSV'si (`ornek_ciciot2023_v2.csv`)
 - `results/`  kullanıcı bilgisayarında üretilmiş test sonuçları (elle değiştirilmez)
@@ -72,6 +72,7 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 - Arayüz: `streamlit run app/main.py`
 - Model eğitimi (kullanıcı bilgisayarı): `python scripts/train_model.py --dataset ... --model rf|hgb --csv ... --benign-sample ...`
 - Örnek CSV (kullanıcı bilgisayarı, eğitimden sonra): `python scripts/make_sample.py --csv ...`
+- Arayüz sonuç JSON'u (tam veri gerekmez; `results/` veya model kartı değişince): `python scripts/export_results.py`
 
 ## Kod üslubu
 - Arayüz metinleri Türkçe.
@@ -98,13 +99,24 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 3. ✅ `data.py` + `evaluate.py` (`test_2023.py` ile birebir aynı gruplar/skorlar)
 4. ✅ `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. ✅ (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
-6. `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
+6. ✅ `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
 7. Arayüz iskeleti · 8. Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
 14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 6. adım (`scripts/export_results.py` + arayüz sonuç JSON'u; çapraz sonuçlar `results/capraz_150k/`) → PR.
+- Sıradaki iş: 7. adım (arayüz iskeleti: `app/main.py`, Streamlit çok sayfalı yapı, ortak veri/model yükleme).
+- Arayüz sonuç JSON'u: `app/data/sonuclar_arayuz.json`, yalnızca `scripts/export_results.py` ile üretilir (elle
+  düzenlenmez; `results/` altına yazılmaz). Kaynak: `results/{benign_150k,tum_veri,capraz_150k}/sonuclar.json`
+  (+ `ozet.csv` tutarlılık denetimi) ve `models/model_card.json`. Alanlar: `classes` (karışıklık matrisi sırası,
+  satır = gerçek), `runs` (koşu bilgisi), `within_cv` (4 katlı set içi; `scores`, `support`, `source`, `also_in`),
+  `cross` (çapraz), `missing` (sonucu olmayan set içi deney), `models[<model_id>].holdout` (TEK ayrılan kat skoru;
+  `comparable_cv` aynı veri/model/dağılımlı `within_cv` kaydının `id`'si), `default_models`, `samples`, `notes`
+  (arayüz açıklama metinleri). Aynı deney iki dosyada varsa tek kayıt kalır (`benign_150k` set içi = `capraz_150k`
+  set içi; skorlar farklıysa betik hata verir). `tests/test_export_results.py` repodaki JSON'un güncel olduğunu
+  denetler: `results/` ya da kart değişirse betik yeniden çalıştırılıp JSON commit'lenmeli.
+- 2025→2025 4 katlı set içi sonuç YOK (`missing`'de); 2025 için yalnızca `ciciot2025_hgb` ayrılan kat skoru var.
+  `sonuclar.json` kat sayısını yazmaz; `cv_n_splits` proje kuralından (`evaluate.N_SPLITS`) gelir.
 - `models/` (5. adım): `ciciot2023_rf` (**2023 ana modeli**; 50 MB'ın altında, küçültülmedi), `ciciot2023_hgb`,
   `ciciot2025_hgb` (2025 modeli). Hepsi `--benign-sample 150000 --holdout-fold 1`, rapordaki hiperparametrelerle
   (`--set` yok). Boyut, skor ve sınıf dağılımı kartta; sayılar elle yazılmaz. 2025'te benign 150 binden az
@@ -125,4 +137,5 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
   2025→2023 rapordakiyle aynı (makro F1: RF 0,332, HGB 0,347). 2023→2025 farklı: RF 0,409 (raporda 0,443;
   fark web sınıfında, F1 0,75 → 0,59), HGB 0,445 (raporda 0,448). En olası neden: rapordaki deney `exp.py` ile
   farklı bir 150 bin benign örneklemi kullandı. Arayüzde yeni, tekrarlanabilir sayılar kullanılır; fark
-  Çapraz karşılaştırma sayfasında kısaca açıklanır.
+  Çapraz karşılaştırma sayfasında kısaca açıklanır (metin: sonuç JSON'unda `notes.cross_report_difference`;
+  rapordaki eski sayılar JSON'a girmez).

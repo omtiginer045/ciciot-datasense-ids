@@ -1,0 +1,1026 @@
+{
+  "format": 1,
+  "generated_by": "scripts/export_results.py",
+  "classes": [
+    "benign",
+    "recon",
+    "mitm",
+    "web",
+    "bruteforce"
+  ],
+  "confusion_layout": "satır = gerçek sınıf, sütun = tahmin; sıra = classes",
+  "cv_n_splits": 4,
+  "runs": {
+    "benign_150k": {
+      "description": "CICIoT2023 set içi; benign sınıfı örneklemli",
+      "source": "results/benign_150k/sonuclar.json",
+      "data_file": "CICIoT2023_v2_birlesik.csv",
+      "rows_2023": 331704,
+      "class_distribution_2023": {
+        "benign": 150000,
+        "recon": 157281,
+        "mitm": 19717,
+        "web": 3089,
+        "bruteforce": 1617
+      },
+      "duration_seconds": 219
+    },
+    "tum_veri": {
+      "description": "CICIoT2023 set içi; bütün satırlar (benign örneklemi yok)",
+      "source": "results/tum_veri/sonuclar.json",
+      "data_file": "CICIoT2023_v2_birlesik.csv",
+      "rows_2023": 718297,
+      "class_distribution_2023": {
+        "benign": 536593,
+        "recon": 157281,
+        "mitm": 19717,
+        "web": 3089,
+        "bruteforce": 1617
+      },
+      "duration_seconds": 358
+    },
+    "capraz_150k": {
+      "description": "Çapraz: bir setin tamamıyla eğitim, diğer setin tamamında test (test_2023.py --capraz --benign-orneklem 150000)",
+      "source": "results/capraz_150k/sonuclar.json",
+      "data_file": "CICIoT2023_v2_birlesik.csv",
+      "rows_2023": 331704,
+      "class_distribution_2023": {
+        "benign": 150000,
+        "recon": 157281,
+        "mitm": 19717,
+        "web": 3089,
+        "bruteforce": 1617
+      },
+      "duration_seconds": 261
+    }
+  },
+  "within_cv": [
+    {
+      "id": "benign_150k:set_ici:RandomForest:CICIoT2023->CICIoT2023",
+      "run": "benign_150k",
+      "scenario": "set_ici",
+      "model": "RandomForest",
+      "train": "CICIoT2023",
+      "test": "CICIoT2023",
+      "scores": {
+        "n_test": 331704,
+        "accuracy": 0.9341,
+        "macro_f1": 0.7,
+        "binary_f1": 0.9775,
+        "per_class_f1": {
+          "benign": 0.9726,
+          "recon": 0.9558,
+          "mitm": 0.6743,
+          "web": 0.4626,
+          "bruteforce": 0.4347
+        },
+        "confusion": [
+          [
+            145268,
+            754,
+            3581,
+            241,
+            156
+          ],
+          [
+            1272,
+            146195,
+            6230,
+            1957,
+            1627
+          ],
+          [
+            2092,
+            1107,
+            15436,
+            609,
+            473
+          ],
+          [
+            75,
+            434,
+            594,
+            1804,
+            182
+          ],
+          [
+            21,
+            144,
+            227,
+            99,
+            1126
+          ]
+        ]
+      },
+      "support": {
+        "benign": 150000,
+        "recon": 157281,
+        "mitm": 19717,
+        "web": 3089,
+        "bruteforce": 1617
+      },
+      "source": "results/benign_150k/sonuclar.json",
+      "also_in": [
+        "results/capraz_150k/sonuclar.json"
+      ]
+    },
+    {
+      "id": "benign_150k:set_ici:HistGB:CICIoT2023->CICIoT2023",
+      "run": "benign_150k",
+      "scenario": "set_ici",
+      "model": "HistGB",
+      "train": "CICIoT2023",
+      "test": "CICIoT2023",
+      "scores": {
+        "n_test": 331704,
+        "accuracy": 0.9226,
+        "macro_f1": 0.6684,
+        "binary_f1": 0.9771,
+        "per_class_f1": {
+          "benign": 0.9714,
+          "recon": 0.9499,
+          "mitm": 0.6638,
+          "web": 0.3542,
+          "bruteforce": 0.4027
+        },
+        "confusion": [
+          [
+            143256,
+            352,
+            5251,
+            785,
+            356
+          ],
+          [
+            732,
+            143068,
+            7284,
+            4384,
+            1813
+          ],
+          [
+            935,
+            333,
+            16390,
+            1358,
+            701
+          ],
+          [
+            21,
+            162,
+            541,
+            2108,
+            257
+          ],
+          [
+            4,
+            38,
+            201,
+            178,
+            1196
+          ]
+        ]
+      },
+      "support": {
+        "benign": 150000,
+        "recon": 157281,
+        "mitm": 19717,
+        "web": 3089,
+        "bruteforce": 1617
+      },
+      "source": "results/benign_150k/sonuclar.json",
+      "also_in": [
+        "results/capraz_150k/sonuclar.json"
+      ]
+    },
+    {
+      "id": "tum_veri:set_ici:RandomForest:CICIoT2023->CICIoT2023",
+      "run": "tum_veri",
+      "scenario": "set_ici",
+      "model": "RandomForest",
+      "train": "CICIoT2023",
+      "test": "CICIoT2023",
+      "scores": {
+        "n_test": 718297,
+        "accuracy": 0.9552,
+        "macro_f1": 0.6666,
+        "binary_f1": 0.9491,
+        "per_class_f1": {
+          "benign": 0.9822,
+          "recon": 0.9506,
+          "mitm": 0.573,
+          "web": 0.4451,
+          "bruteforce": 0.3825
+        },
+        "confusion": [
+          [
+            522298,
+            2372,
+            10526,
+            778,
+            619
+          ],
+          [
+            1823,
+            146047,
+            5913,
+            1666,
+            1832
+          ],
+          [
+            2619,
+            1100,
+            14828,
+            638,
+            532
+          ],
+          [
+            186,
+            367,
+            564,
+            1797,
+            175
+          ],
+          [
+            50,
+            119,
+            212,
+            107,
+            1129
+          ]
+        ]
+      },
+      "support": {
+        "benign": 536593,
+        "recon": 157281,
+        "mitm": 19717,
+        "web": 3089,
+        "bruteforce": 1617
+      },
+      "source": "results/tum_veri/sonuclar.json",
+      "also_in": []
+    },
+    {
+      "id": "tum_veri:set_ici:HistGB:CICIoT2023->CICIoT2023",
+      "run": "tum_veri",
+      "scenario": "set_ici",
+      "model": "HistGB",
+      "train": "CICIoT2023",
+      "test": "CICIoT2023",
+      "scores": {
+        "n_test": 718297,
+        "accuracy": 0.9396,
+        "macro_f1": 0.6146,
+        "binary_f1": 0.9333,
+        "per_class_f1": {
+          "benign": 0.9755,
+          "recon": 0.9459,
+          "mitm": 0.5214,
+          "web": 0.3116,
+          "bruteforce": 0.3188
+        },
+        "confusion": [
+          [
+            512647,
+            1167,
+            18501,
+            2822,
+            1456
+          ],
+          [
+            798,
+            142629,
+            7150,
+            4393,
+            2311
+          ],
+          [
+            944,
+            320,
+            16245,
+            1444,
+            764
+          ],
+          [
+            22,
+            131,
+            515,
+            2203,
+            218
+          ],
+          [
+            1,
+            30,
+            188,
+            191,
+            1207
+          ]
+        ]
+      },
+      "support": {
+        "benign": 536593,
+        "recon": 157281,
+        "mitm": 19717,
+        "web": 3089,
+        "bruteforce": 1617
+      },
+      "source": "results/tum_veri/sonuclar.json",
+      "also_in": []
+    }
+  ],
+  "cross": [
+    {
+      "id": "capraz_150k:capraz:RandomForest:CICIoT2025->CICIoT2023",
+      "run": "capraz_150k",
+      "scenario": "capraz",
+      "model": "RandomForest",
+      "train": "CICIoT2025",
+      "test": "CICIoT2023",
+      "scores": {
+        "n_test": 331704,
+        "accuracy": 0.7454,
+        "macro_f1": 0.3322,
+        "binary_f1": 0.7774,
+        "per_class_f1": {
+          "benign": 0.7355,
+          "recon": 0.8252,
+          "mitm": 0.053,
+          "web": 0.032,
+          "bruteforce": 0.0153
+        },
+        "confusion": [
+          [
+            111507,
+            31848,
+            2899,
+            3352,
+            394
+          ],
+          [
+            21646,
+            134981,
+            418,
+            71,
+            165
+          ],
+          [
+            16851,
+            1917,
+            628,
+            120,
+            201
+          ],
+          [
+            2085,
+            632,
+            41,
+            108,
+            223
+          ],
+          [
+            1117,
+            479,
+            0,
+            1,
+            20
+          ]
+        ]
+      },
+      "support": {
+        "benign": 150000,
+        "recon": 157281,
+        "mitm": 19717,
+        "web": 3089,
+        "bruteforce": 1617
+      },
+      "source": "results/capraz_150k/sonuclar.json",
+      "also_in": []
+    },
+    {
+      "id": "capraz_150k:capraz:RandomForest:CICIoT2023->CICIoT2025",
+      "run": "capraz_150k",
+      "scenario": "capraz",
+      "model": "RandomForest",
+      "train": "CICIoT2023",
+      "test": "CICIoT2025",
+      "scores": {
+        "n_test": 106590,
+        "accuracy": 0.4684,
+        "macro_f1": 0.409,
+        "binary_f1": 0.5248,
+        "per_class_f1": {
+          "benign": 0.4657,
+          "recon": 0.8521,
+          "mitm": 0.0585,
+          "web": 0.5896,
+          "bruteforce": 0.0789
+        },
+        "confusion": [
+          [
+            23364,
+            2120,
+            41960,
+            41,
+            58
+          ],
+          [
+            3367,
+            23958,
+            458,
+            34,
+            11
+          ],
+          [
+            4686,
+            1166,
+            1506,
+            3,
+            0
+          ],
+          [
+            684,
+            597,
+            75,
+            1038,
+            5
+          ],
+          [
+            701,
+            562,
+            127,
+            6,
+            63
+          ]
+        ]
+      },
+      "support": {
+        "benign": 67543,
+        "recon": 27828,
+        "mitm": 7361,
+        "web": 2399,
+        "bruteforce": 1459
+      },
+      "source": "results/capraz_150k/sonuclar.json",
+      "also_in": []
+    },
+    {
+      "id": "capraz_150k:capraz:HistGB:CICIoT2025->CICIoT2023",
+      "run": "capraz_150k",
+      "scenario": "capraz",
+      "model": "HistGB",
+      "train": "CICIoT2025",
+      "test": "CICIoT2023",
+      "scores": {
+        "n_test": 331704,
+        "accuracy": 0.7093,
+        "macro_f1": 0.3466,
+        "binary_f1": 0.7729,
+        "per_class_f1": {
+          "benign": 0.6847,
+          "recon": 0.8018,
+          "mitm": 0.0481,
+          "web": 0.0027,
+          "bruteforce": 0.1955
+        },
+        "confusion": [
+          [
+            95092,
+            44115,
+            8832,
+            585,
+            1376
+          ],
+          [
+            16719,
+            138984,
+            917,
+            32,
+            629
+          ],
+          [
+            14065,
+            4425,
+            735,
+            38,
+            454
+          ],
+          [
+            1451,
+            1162,
+            337,
+            5,
+            134
+          ],
+          [
+            427,
+            712,
+            20,
+            2,
+            456
+          ]
+        ]
+      },
+      "support": {
+        "benign": 150000,
+        "recon": 157281,
+        "mitm": 19717,
+        "web": 3089,
+        "bruteforce": 1617
+      },
+      "source": "results/capraz_150k/sonuclar.json",
+      "also_in": []
+    },
+    {
+      "id": "capraz_150k:capraz:HistGB:CICIoT2023->CICIoT2025",
+      "run": "capraz_150k",
+      "scenario": "capraz",
+      "model": "HistGB",
+      "train": "CICIoT2023",
+      "test": "CICIoT2025",
+      "scores": {
+        "n_test": 106590,
+        "accuracy": 0.4085,
+        "macro_f1": 0.4453,
+        "binary_f1": 0.4739,
+        "per_class_f1": {
+          "benign": 0.3684,
+          "recon": 0.8547,
+          "mitm": 0.0549,
+          "web": 0.5848,
+          "bruteforce": 0.3639
+        },
+        "confusion": [
+          [
+            17845,
+            1376,
+            47060,
+            1040,
+            222
+          ],
+          [
+            4620,
+            22187,
+            804,
+            160,
+            57
+          ],
+          [
+            5461,
+            274,
+            1561,
+            63,
+            2
+          ],
+          [
+            743,
+            29,
+            63,
+            1564,
+            0
+          ],
+          [
+            663,
+            226,
+            60,
+            123,
+            387
+          ]
+        ]
+      },
+      "support": {
+        "benign": 67543,
+        "recon": 27828,
+        "mitm": 7361,
+        "web": 2399,
+        "bruteforce": 1459
+      },
+      "source": "results/capraz_150k/sonuclar.json",
+      "also_in": []
+    }
+  ],
+  "missing": [
+    {
+      "scenario": "set_ici",
+      "train": "CICIoT2025",
+      "test": "CICIoT2025",
+      "note": "Bu veri seti için 4 katlı set içi sonuç dosyası yok; yalnızca demo modelinin ayrılan kat (tek kat) skoru vardır."
+    }
+  ],
+  "models": {
+    "ciciot2023_rf": {
+      "model_id": "ciciot2023_rf",
+      "file": "ciciot2023_rf.joblib",
+      "dataset": "CICIoT2023",
+      "model": "RandomForest",
+      "params": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": "balanced_subsample",
+        "criterion": "gini",
+        "max_depth": 24,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 2,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 100,
+        "n_jobs": -1,
+        "oob_score": false,
+        "random_state": 0,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "training_data": {
+        "files": [
+          "CICIoT2023_v2_birlesik.csv"
+        ],
+        "rows": 331704,
+        "class_distribution": {
+          "benign": 150000,
+          "recon": 157281,
+          "mitm": 19717,
+          "web": 3089,
+          "bruteforce": 1617
+        },
+        "benign_sample": 150000,
+        "benign_sample_applied": true,
+        "train_rows": 248437,
+        "train_class_distribution": {
+          "benign": 112500,
+          "recon": 117966,
+          "mitm": 14684,
+          "web": 2270,
+          "bruteforce": 1017
+        }
+      },
+      "holdout": {
+        "label": "Ayrılan kat (tek kat)",
+        "fold": 1,
+        "n_splits": 4,
+        "train_folds": [
+          2,
+          3,
+          4
+        ],
+        "scores": {
+          "n_test": 83267,
+          "accuracy": 0.9355,
+          "macro_f1": 0.7117,
+          "binary_f1": 0.9775,
+          "per_class_f1": {
+            "benign": 0.9723,
+            "recon": 0.9592,
+            "mitm": 0.6718,
+            "web": 0.4438,
+            "bruteforce": 0.5113
+          },
+          "confusion": [
+            [
+              36263,
+              206,
+              951,
+              42,
+              38
+            ],
+            [
+              253,
+              36955,
+              1477,
+              295,
+              335
+            ],
+            [
+              541,
+              318,
+              3902,
+              119,
+              153
+            ],
+            [
+              25,
+              212,
+              153,
+              373,
+              56
+            ],
+            [
+              12,
+              49,
+              100,
+              33,
+              406
+            ]
+          ]
+        },
+        "support": {
+          "benign": 37500,
+          "recon": 39315,
+          "mitm": 5033,
+          "web": 819,
+          "bruteforce": 600
+        },
+        "comparable_cv": "benign_150k:set_ici:RandomForest:CICIoT2023->CICIoT2023"
+      },
+      "file_size_mb": 28.32,
+      "versions": {
+        "python": "3.12.6",
+        "scikit-learn": "1.9.1",
+        "numpy": "2.4.5",
+        "pandas": "3.0.6",
+        "joblib": "1.6.0"
+      },
+      "source": "models/model_card.json"
+    },
+    "ciciot2023_hgb": {
+      "model_id": "ciciot2023_hgb",
+      "file": "ciciot2023_hgb.joblib",
+      "dataset": "CICIoT2023",
+      "model": "HistGB",
+      "params": {
+        "categorical_features": "from_dtype",
+        "class_weight": "balanced",
+        "early_stopping": "auto",
+        "interaction_cst": null,
+        "l2_regularization": 0.0,
+        "learning_rate": 0.1,
+        "loss": "log_loss",
+        "max_bins": 255,
+        "max_depth": null,
+        "max_features": 1.0,
+        "max_iter": 300,
+        "max_leaf_nodes": 63,
+        "min_samples_leaf": 20,
+        "monotonic_cst": null,
+        "n_iter_no_change": 10,
+        "random_state": 0,
+        "scoring": "loss",
+        "tol": 1e-07,
+        "validation_fraction": 0.1,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "training_data": {
+        "files": [
+          "CICIoT2023_v2_birlesik.csv"
+        ],
+        "rows": 331704,
+        "class_distribution": {
+          "benign": 150000,
+          "recon": 157281,
+          "mitm": 19717,
+          "web": 3089,
+          "bruteforce": 1617
+        },
+        "benign_sample": 150000,
+        "benign_sample_applied": true,
+        "train_rows": 248437,
+        "train_class_distribution": {
+          "benign": 112500,
+          "recon": 117966,
+          "mitm": 14684,
+          "web": 2270,
+          "bruteforce": 1017
+        }
+      },
+      "holdout": {
+        "label": "Ayrılan kat (tek kat)",
+        "fold": 1,
+        "n_splits": 4,
+        "train_folds": [
+          2,
+          3,
+          4
+        ],
+        "scores": {
+          "n_test": 83267,
+          "accuracy": 0.9241,
+          "macro_f1": 0.6804,
+          "binary_f1": 0.9758,
+          "per_class_f1": {
+            "benign": 0.9695,
+            "recon": 0.9561,
+            "mitm": 0.652,
+            "web": 0.3522,
+            "bruteforce": 0.4721
+          },
+          "confusion": [
+            [
+              35677,
+              83,
+              1462,
+              184,
+              94
+            ],
+            [
+              132,
+              36288,
+              1735,
+              806,
+              354
+            ],
+            [
+              273,
+              124,
+              4081,
+              344,
+              211
+            ],
+            [
+              15,
+              76,
+              128,
+              474,
+              126
+            ],
+            [
+              2,
+              25,
+              80,
+              65,
+              428
+            ]
+          ]
+        },
+        "support": {
+          "benign": 37500,
+          "recon": 39315,
+          "mitm": 5033,
+          "web": 819,
+          "bruteforce": 600
+        },
+        "comparable_cv": "benign_150k:set_ici:HistGB:CICIoT2023->CICIoT2023"
+      },
+      "file_size_mb": 0.61,
+      "versions": {
+        "python": "3.12.6",
+        "scikit-learn": "1.9.1",
+        "numpy": "2.4.5",
+        "pandas": "3.0.6",
+        "joblib": "1.6.0"
+      },
+      "source": "models/model_card.json"
+    },
+    "ciciot2025_hgb": {
+      "model_id": "ciciot2025_hgb",
+      "file": "ciciot2025_hgb.joblib",
+      "dataset": "CICIoT2025",
+      "model": "HistGB",
+      "params": {
+        "categorical_features": "from_dtype",
+        "class_weight": "balanced",
+        "early_stopping": "auto",
+        "interaction_cst": null,
+        "l2_regularization": 0.0,
+        "learning_rate": 0.1,
+        "loss": "log_loss",
+        "max_bins": 255,
+        "max_depth": null,
+        "max_features": 1.0,
+        "max_iter": 300,
+        "max_leaf_nodes": 63,
+        "min_samples_leaf": 20,
+        "monotonic_cst": null,
+        "n_iter_no_change": 10,
+        "random_state": 0,
+        "scoring": "loss",
+        "tol": 1e-07,
+        "validation_fraction": 0.1,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "training_data": {
+        "files": [
+          "attack_samples_1sec.csv.tar.xz",
+          "benign_samples_1sec.csv.tar.xz"
+        ],
+        "rows": 106590,
+        "class_distribution": {
+          "benign": 67543,
+          "recon": 27828,
+          "mitm": 7361,
+          "web": 2399,
+          "bruteforce": 1459
+        },
+        "benign_sample": 150000,
+        "benign_sample_applied": false,
+        "train_rows": 80011,
+        "train_class_distribution": {
+          "benign": 50700,
+          "recon": 20879,
+          "mitm": 5521,
+          "web": 1799,
+          "bruteforce": 1112
+        }
+      },
+      "holdout": {
+        "label": "Ayrılan kat (tek kat)",
+        "fold": 1,
+        "n_splits": 4,
+        "train_folds": [
+          2,
+          3,
+          4
+        ],
+        "scores": {
+          "n_test": 26579,
+          "accuracy": 0.9675,
+          "macro_f1": 0.9476,
+          "binary_f1": 0.9698,
+          "per_class_f1": {
+            "benign": 0.9826,
+            "recon": 0.9454,
+            "mitm": 0.9155,
+            "web": 0.9764,
+            "bruteforce": 0.9179
+          },
+          "confusion": [
+            [
+              16590,
+              201,
+              17,
+              22,
+              13
+            ],
+            [
+              296,
+              6603,
+              39,
+              3,
+              8
+            ],
+            [
+              33,
+              198,
+              1608,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              600,
+              0
+            ],
+            [
+              4,
+              17,
+              9,
+              4,
+              313
+            ]
+          ]
+        },
+        "support": {
+          "benign": 16843,
+          "recon": 6949,
+          "mitm": 1840,
+          "web": 600,
+          "bruteforce": 347
+        },
+        "comparable_cv": null
+      },
+      "file_size_mb": 0.66,
+      "versions": {
+        "python": "3.12.6",
+        "scikit-learn": "1.9.1",
+        "numpy": "2.4.5",
+        "pandas": "3.0.6",
+        "joblib": "1.6.0"
+      },
+      "source": "models/model_card.json"
+    }
+  },
+  "default_models": {
+    "CICIoT2023": "ciciot2023_rf",
+    "CICIoT2025": "ciciot2025_hgb"
+  },
+  "samples": {
+    "ornek_ciciot2023_v2.csv": {
+      "file": "ornek_ciciot2023_v2.csv",
+      "dataset": "CICIoT2023",
+      "rows": 7419,
+      "class_distribution": {
+        "benign": 2000,
+        "recon": 2000,
+        "mitm": 2000,
+        "web": 819,
+        "bruteforce": 600
+      },
+      "from_holdout_of": [
+        "ciciot2023_rf",
+        "ciciot2023_hgb"
+      ],
+      "holdout_fold": 1
+    }
+  },
+  "notes": {
+    "holdout_vs_cv": "Ayrılan kat skoru TEK bir katın (4 kattan 1'i) skorudur; demo modeli diğer 3 katla eğitilmiştir. within_cv'deki set içi sonuçlar 4 katın hepsinin birlikte skorudur. İkisi yan yana konabilir ama birebir aynı olmaları beklenmez.",
+    "cross_models": "Çapraz sonuçlar models/ içindeki demo modelleriyle değil, test_2023.py'nin bir setin tamamıyla eğittiği modellerle üretilmiştir.",
+    "cross_report_difference": "Çapraz sonuçlar tekrarlanabilir yeni koşudan (results/capraz_150k) alınmıştır. Teknik rapordaki 2023→2025 sayıları, exp.py'nin farklı bir benign örneklemiyle elde edildiği için biraz farklıdır (en belirgin fark web sınıfında); 2025→2023 sayıları raporla aynıdır. Arayüz yeni sayıları kullanır.",
+    "benign_sample_not_applied": "Bu modelin eğitim verisinde benign satır sayısı örneklem sınırından az olduğu için örneklem uygulanmadı; gerçek dağılım class_distribution'dadır."
+  }
+}
