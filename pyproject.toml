@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ciciot-ids"
+version = "0.1.0"
+description = "CICIoT2023 ve CIC IIoT 2025 (DataSense) veri setleri arasi IoT saldiri tespiti"
+requires-python = ">=3.12"
+# Sabit surumler requirements.txt'dedir; burada yalnizca alt sinirlar var.
+dependencies = [
+    "numpy>=2",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
