@@ -79,17 +79,33 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 - Yapay zekâ (Claude Code) kullanımı README'de belirtilir.
 
 ## Git akışı
-- Geliştirme dalı: `claude/epic-dijkstra-fveiiw`. Her adım ayrı, küçük bir commit; commit öncesi `pytest` geçmeli.
-- Kilometre taşlarında `main`'e PR açılır, her PR'da kısa rapor olur: 6. adım (arka uç + model),
-  13. adım (arayüz), 14. adım (README). Kullanıcı inceleyip birleştirir.
+- Çalışma kullanıcının yerel klonunda yapılır: `C:\Users\ocosk\Documents\GitHub\ciciot-datasense-ids`.
+- Geliştirme dalı: `claude/epic-dijkstra-fveiiw` (`main`'e doğrudan çalışılmaz).
+- Commit ve push'u kullanıcı GitHub Desktop ile yapar. Claude, istenmedikçe `git commit` / `git push` yapmaz.
+- Her adım ayrı, küçük bir commit'tir. Adım sonunda Claude şunları verir: değişen/eklenen dosyalar,
+  pytest sonucu (sayılarla), neyin nasıl doğrulandığı ve önerilen commit başlığı + açıklaması (Türkçe).
+  Sonra durur; kullanıcı commit'leyip "devam" deyince sıradaki adıma geçilir.
+- Commit önerisinden önce testler geçmeli. Test komutu (proje venv'indeki Python ile):
+  `& "C:\Users\ocosk\Documents\GitHub\ciciot-datasense-ids\.venv\Scripts\python.exe" -m pytest`
+- Kilometre taşlarında `main`'e PR'ı kullanıcı GitHub Desktop'tan açar (Create Pull Request); PR açıklamasına
+  konacak kısa raporu Claude hazırlar: 6. adım (arka uç + model), 13. adım (arayüz), 14. adım (README).
+  Kullanıcı inceleyip birleştirir.
 
 ## Yol haritası
-1. CLAUDE.md + `.gitignore`
-2. `requirements.txt`, `pyproject.toml`, `src/ciciot_ids/features.py`
+1. ✅ CLAUDE.md + `.gitignore`
+2. ✅ `requirements.txt`, `pyproject.toml`, `src/ciciot_ids/features.py`
 3. `data.py` + `evaluate.py` (`test_2023.py` ile birebir aynı gruplar/skorlar)
 4. `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
 7. Arayüz iskeleti · 8. Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
 14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
-- Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
+- ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
+
+## Durum notları
+- Sıradaki iş: 3. adım (`src/ciciot_ids/data.py` + `src/ciciot_ids/evaluate.py`).
+- Çapraz sonuç farkı: `results/capraz_150k/` (`test_2023.py --capraz --benign-orneklem 150000`, tam veri) ile
+  2025→2023 rapordakiyle aynı (makro F1: RF 0,332, HGB 0,347). 2023→2025 farklı: RF 0,409 (raporda 0,443;
+  fark web sınıfında, F1 0,75 → 0,59), HGB 0,445 (raporda 0,448). En olası neden: rapordaki deney `exp.py` ile
+  farklı bir 150 bin benign örneklemi kullandı. Arayüzde yeni, tekrarlanabilir sayılar kullanılır; fark
+  Çapraz karşılaştırma sayfasında kısaca açıklanır.
