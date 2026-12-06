@@ -7,8 +7,11 @@ fonksiyonlarla okur; sonuç sayıları `app/data/sonuclar_arayuz.json`'dan gelir
 Hatalar (`AppDataError`) Türkçe ve ne yapılacağını söyleyen mesajlar taşır; sayfalar bunları
 `show_error` ile gösterir, uygulama çökmez.
 """
+import importlib.metadata
 import io
 import json
+import platform
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
@@ -1056,6 +1059,213 @@ def cross_distribution_table(dists: list[dict]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+# --- Hakkında sayfası ---
+# Proje künyesi (teknik raporun kapağıyla aynı).
+STUDENT = "Ömer Coşkun"
+ADVISOR = "Ayhan İstanbullu"
+UNIVERSITY = "Balıkesir Üniversitesi"
+FACULTY = "Mühendislik Fakültesi"
+DEPARTMENT = "Bilgisayar Mühendisliği Bölümü"
+PROJECT_KIND = "Bitirme projesi"
+REPORT_FILES = ("docs/Teknik_Rapor_Omer_Coskun.pdf", "docs/Proje_Gunlugu_Omer_Coskun.pdf")
+
+
+class DatasetSource(NamedTuple):
+    """Bir veri setinin resmî sayfası ve atfı (kaynak: teknik raporun kaynakçası + CIC'in resmî sayfası)."""
+    dataset: str      # veri seti kimliği (DATASET_LABELS anahtarı)
+    page_url: str     # CIC'in resmî veri seti sayfası (indirme bağlantısı orada)
+    citation: str     # makale atfı (Markdown)
+    doi: str
+    role: str         # bu projedeki rolü
+
+
+DATASET_PUBLISHER = "Kanada Siber Güvenlik Enstitüsü (Canadian Institute for Cybersecurity, CIC), University of New Brunswick"
+DATASET_SOURCES: tuple[DatasetSource, ...] = (
+    DatasetSource(
+        "CICIoT2023", "https://www.unb.ca/cic/datasets/iotdataset-2023.html",
+        "Neto, E. C. P., Dadkhah, S., Ferreira, R., Zohourian, A., Lu, R., Ghorbani, A. A. (2023). "
+        "CICIoT2023: A Real-Time Dataset and Benchmark for Large-Scale Attacks in IoT Environment. "
+        "*Sensors*, 23(13), 5941.",
+        "10.3390/s23135941",
+        "Ham trafik (pcap) bu projenin dönüştürücüsüyle (`extractor/`) 2025 setinin öznitelik yöntemiyle "
+        "CSV'ye dönüştürüldü; etiketler saldırgandan paket alan pencerelere göre düzeltildi."),
+    DatasetSource(
+        "CICIoT2025", "https://www.unb.ca/cic/datasets/iiot-dataset-2025.html",
+        "Firouzi, A., Dadkhah, S., Maret, S. A., Ghorbani, A. A. (2025). DataSense: A Real-Time "
+        "Sensor-Based Benchmark Dataset for Attack Analysis in IIoT with Multi-Objective Feature Selection. "
+        "*Electronics*, 14(20), 4095.",
+        "10.3390/electronics14204095",
+        "Resmî 1 saniyelik cihaz bazlı CSV'ler olduğu gibi kullanıldı; öznitelik yöntemi bu setten "
+        "tersine çıkarıldı ve kolon düzeyinde doğrulandı (`extractor/verify_by_column.csv`)."),
+)
+# Yazılım atıfları (teknik raporun kaynakçasından).
+SOFTWARE_REFERENCES: tuple[str, ...] = (
+    "Pedregosa, F. ve ark. (2011). Scikit-learn: Machine Learning in Python. *Journal of Machine Learning "
+    "Research*, 12, 2825–2830.",
+    "Wireshark Foundation. TShark – Terminal-based Wireshark. "
+    "<https://www.wireshark.org/docs/man-pages/tshark.html>",
+)
+
+# Yapay zekâ kullanım beyanı (metin öğrencinin onayıyla; değiştirilecekse burada).
+AI_STATEMENT = (
+    "Bu projede danışmanın izniyle Anthropic'in yapay zekâ asistanı Claude kullanılmıştır. Bu repodaki kod "
+    "(pcap → CSV dönüştürücüsü, deney ve test programları, ortak kütüphane, arayüz ve testleri) "
+    "**Claude Code** yardımıyla yazılmıştır.\n\n"
+    "Asistan, projenin kurallarına uyan kod, test ve açıklama metni önerdi. Araştırma sorusu, yöntem, kapsam "
+    "ve hangi önerinin kabul edileceği kararları öğrenciye aittir. Dönüşüm, model eğitimi ve deneyler "
+    "öğrencinin kendi bilgisayarında çalıştırılmış; sonuçlar ve arayüz öğrenci tarafından kontrol edilmiştir.\n\n"
+    "Arayüzdeki sayılar elle yazılmaz; sonuç dosyalarından ve model kartından okunur."
+)
+
+REQUIREMENTS_FILE = REPO_ROOT / "requirements.txt"
+PYPROJECT_FILE = REPO_ROOT / "pyproject.toml"
+PYTHON_PACKAGE = "python"     # model kartındaki `versions` anahtarı
+
+
+def doi_url(doi: str) -> str:
+    return f"https://doi.org/{doi}"
+
+
+def read_requirements(path: Path = REQUIREMENTS_FILE) -> dict[str, str]:
+    """`requirements.txt`'teki sabit sürümler (`ad==sürüm`), dosyadaki sırayla; yoksa AppDataError."""
+    path = Path(path)
+    if not path.exists():
+        raise AppDataError(f"Sürüm dosyası bulunamadı: {rel(path)}.")
+    pins = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if "==" in line and not line.startswith("-"):
+            name, _, version = line.partition("==")
+            pins[name.strip().lower()] = version.strip()
+    return pins
+
+
+def read_python_requirement(path: Path = PYPROJECT_FILE) -> str | None:
+    """`pyproject.toml`'daki `requires-python` (ör. '>=3.12'); dosya ya da alan yoksa None."""
+    path = Path(path)
+    if not path.exists():
+        return None
+    return tomllib.loads(path.read_text(encoding="utf-8")).get("project", {}).get("requires-python")
+
+
+def read_model_cards(model_dir: Path) -> dict:
+    """Model kartı (`models/model_card.json`); yoksa, bozuksa ya da model kaydı yoksa AppDataError."""
+    path = model_io.card_path(model_dir)
+    if not path.exists():
+        raise AppDataError(f"Model kartı bulunamadı: {rel(path)}. Modeller ve kart repoda models/ klasöründe "
+                           f"olmalı (git pull ile güncelleyin).")
+    try:
+        cards = model_io.read_cards(model_dir)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise AppDataError(f"Model kartı okunamadı ({rel(path)}): {exc}.") from exc
+    if not cards["models"]:
+        raise AppDataError(f"Model kartında kayıtlı model yok: {rel(path)}.")
+    return cards
+
+
+def card_versions(cards: dict) -> dict[str, str]:
+    """Modellerin eğitildiği ortamın sürümleri (kart `versions`); modeller arasında farklıysa 'a / b'."""
+    found: dict[str, list[str]] = {}
+    for card in cards["models"].values():
+        for name, version in card.get("versions", {}).items():
+            found.setdefault(name.lower(), [])
+            if str(version) not in found[name.lower()]:
+                found[name.lower()].append(str(version))
+    return {name: " / ".join(versions) for name, versions in found.items()}
+
+
+def installed_version(package: str) -> str | None:
+    """Bu ortamda kurulu sürüm (Python için yorumlayıcının sürümü); kurulu değilse None."""
+    if package == PYTHON_PACKAGE:
+        return platform.python_version()
+    try:
+        return importlib.metadata.version(package)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+VERSION_SAME, VERSION_DIFFERENT = "aynı", "farklı"
+
+
+def software_table(pins: dict[str, str], trained: dict[str, str], python_requirement: str | None,
+                   installed=installed_version) -> pd.DataFrame:
+    """Yazılım sürümleri: satır = Python + requirements.txt'teki paketler (dosya sırasıyla) + kartta olup
+    requirements'ta olmayanlar. Sütunlar: istenen (requirements.txt / pyproject), eğitimdeki (kart),
+    bu ortamdaki. Durum: sabit sürüm, kart ve kurulu sürüm (hangileri varsa) aynıysa 'aynı'."""
+    names = [PYTHON_PACKAGE, *pins, *(n for n in trained if n != PYTHON_PACKAGE and n not in pins)]
+    rows = []
+    for name in names:
+        wanted = (f"{python_requirement} (pyproject.toml)" if python_requirement else "—") \
+            if name == PYTHON_PACKAGE else pins.get(name, "—")
+        here = installed(name)
+        compared = [v for v in (pins.get(name), trained.get(name), here) if v is not None]
+        same = here is not None and len(set(compared)) == 1
+        rows.append({
+            "Yazılım": "Python" if name == PYTHON_PACKAGE else name,
+            "İstenen": wanted,
+            "Model eğitiminde": trained.get(name, "—"),
+            "Bu ortamda": here or "kurulu değil",
+            "Durum": VERSION_SAME if same else VERSION_DIFFERENT,
+        })
+    return pd.DataFrame(rows)
+
+
+def tuned_params(model) -> dict:
+    """Bir scikit-learn modelinin öntanımlıdan farklı ayarlanmış hiperparametreleri (`get_params` ile)."""
+    default = type(model)().get_params()
+    return {k: v for k, v in model.get_params().items() if default.get(k) != v}
+
+
+# Hakkında sayfasında öntanımlı değerinde olsa da gösterilen temel hiperparametreler (yalnız adlar;
+# değerler `make_models`'ın kurduğu modelden okunur).
+KEY_PARAMS = {
+    "RandomForest": ("n_estimators", "max_depth", "min_samples_leaf", "max_features", "class_weight"),
+    "HistGB": ("max_iter", "learning_rate", "max_leaf_nodes", "min_samples_leaf", "early_stopping", "class_weight"),
+}
+PARAMS_TUNED = "Ayarlanan hiperparametreler"
+PARAMS_DEFAULT = "Öntanımlı değerindekiler"
+
+
+def hyperparameter_table() -> pd.DataFrame:
+    """Algoritmalar ve hiperparametreleri (`evaluate.make_models`; Markdown, `st.table` için).
+
+    İki kolon: öntanımlıdan farklı ayarlananlar ve KEY_PARAMS'taki temel hiperparametrelerden öntanımlı
+    değerinde kalanlar.
+    """
+    rows = []
+    for name, model in evaluate.make_models().items():
+        params, tuned = model.get_params(), tuned_params(model)
+        kept = [k for k in sorted(KEY_PARAMS.get(name, ())) if k not in tuned]
+        rows.append({"Algoritma": MODEL_LABELS.get(name, name),
+                     "scikit-learn sınıfı": f"`{type(model).__name__}`",
+                     PARAMS_TUNED: ", ".join(f"`{k}={params[k]}`" for k in sorted(tuned)) or "—",
+                     PARAMS_DEFAULT: ", ".join(f"`{k}={params[k]}`" for k in kept) or "—"})
+    return pd.DataFrame(rows)
+
+
+def demo_model_table(cards: dict) -> pd.DataFrame:
+    """Arayüzdeki demo modelleri (kart): eğitim seti, eğitim satırı, ayrılan kat ve satırı, dosya boyutu."""
+    rows = []
+    for model_id, card in cards["models"].items():
+        data, split = card.get("training_data", {}), card.get("split", {})
+        fold, n = split.get("holdout_fold"), split.get("n_splits")
+        rows.append({
+            "Model": model_id,
+            "Algoritma": MODEL_LABELS.get(card_algorithm(card), card_algorithm(card)),
+            "Eğitim seti": dataset_label(card.get("dataset", "?")),
+            "Eğitim satırı": fmt_int(data["train_rows"]) if "train_rows" in data else "—",
+            "Ayrılan kat": f"{fold}. kat ({n} kattan)" if fold and n else "—",
+            "Ayrılan kat satırı": fmt_int(data["holdout_rows"]) if "holdout_rows" in data else "—",
+            "Dosya (MB)": fmt_decimal(card["file_size_mb"]) if "file_size_mb" in card else "—",
+        })
+    return pd.DataFrame(rows)
+
+
+def excluded_column_groups() -> list[ColumnGroup]:
+    """Modele girmeyen kolon grupları (COLUMN_GROUPS sırasıyla)."""
+    return [g for g in COLUMN_GROUPS if not g.in_model]
+
+
 # --- Gösterim ---
 def show_error(exc: Exception) -> None:
     st.error(str(exc), icon=":material/error:")
@@ -1112,8 +1322,3 @@ def selected_dataset() -> str | None:
 
 def selected_model_id() -> str | None:
     return st.session_state.get(MODEL_KEY)
-
-
-def step_placeholder(step: str, contents: str) -> None:
-    """İskelet sayfalarda: bu sayfanın hangi adımda, neyle doldurulacağı."""
-    st.info(f"Bu sayfa {step} doldurulacak. Planlanan içerik: {contents}", icon=":material/construction:")

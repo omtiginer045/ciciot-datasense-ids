@@ -27,7 +27,6 @@ MAIN = APP_DIR / "main.py"
 PAGES = [(common.page_path(spec), common.PROJECT_TITLE if i == 0 else spec.title)
          for i, spec in enumerate(common.PAGES)]
 EXPECTED_PAGE_TITLES = ["Ana sayfa", "Veri seti", "Model testi", "Çapraz karşılaştırma", "Hakkında"]
-FILLED_PAGES = {"home.py", "dataset.py", "model_test.py", "cross.py"}   # içeriği yazılmış (iskelet notu kalkmış) sayfalar
 APP_TIMEOUT = 60  # ilk çalıştırmada scikit-learn/plotly içe aktarımı birkaç saniye sürebilir
 
 
@@ -184,13 +183,12 @@ def test_app_pages_open(app):
     assert not app.exception
     assert not app.error
     assert [t.value for t in app.title] == [PAGES[0][1]]
-    for i, (path, title) in enumerate(PAGES):
+    for path, title in PAGES:
         app.switch_page(path).run()
         assert not app.exception, path
         assert not app.error, path
         assert [t.value for t in app.title] == [title]
-        # İskelet notu: doldurulmuş sayfalarda yok, henüz doldurulmamış sayfalarda bir tane
-        assert len(app.info) == (0 if common.PAGES[i].file in FILLED_PAGES else 1), path
+        assert len(app.info) == 0, path   # sayfaların hepsi dolu: st.info (iskelet notu) yok
 
 
 def test_app_sidebar_defaults(app, results):

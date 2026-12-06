@@ -100,12 +100,12 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 4. ✅ `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. ✅ (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. ✅ `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
-7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. ✅ Veri seti · 10–11. ✅ Model testi · 12. ✅ Çapraz karşılaştırma · 13. Hakkında → **PR**
+7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. ✅ Veri seti · 10–11. ✅ Model testi · 12. ✅ Çapraz karşılaştırma · 13. ✅ Hakkında → **PR**
 14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 13. adım (Hakkında sayfası, `app/views/about.py`) → `main`'e **PR** (arayüz).
+- Sıradaki iş: 14. adım (README) → `main`'e **PR**. 13. adım (arayüz PR'ı) bitti.
 - Arayüz yapısı (7. adım): `app/main.py` `st.navigation` + `st.Page` ile 5 sayfa (sayfa adları/sırası/simgeleri
   `common.PAGES`'te (`PageSpec`; 8. adımda main.py'den taşındı), `common.page_path(spec)` → `st.page_link` yolu;
   kodları `app/views/`: `home`, `dataset`, `model_test`, `cross`, `about`; adresler `/dataset` vb.). `pages/`
@@ -175,6 +175,23 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
   → yalnız o bölümde `st.error`; `common.cross_distribution_table` satır = sınıf), notlar (`notes.cross_models`,
   `notes.cross_report_difference`). Yorum cümleleri yalnızca bu hesaplardan üretilir. Türkçe ek tuzağı: sayıdan
   sonra ek getirmeyen kalıplar kullanıldı ("payı %36,6"). Testler: `tests/test_cross_page.py`.
+- Hakkında sayfası (13. adım, `app/views/about.py`): proje künyesi (`common.STUDENT`, `ADVISOR`, `UNIVERSITY` vb.),
+  yöntem özeti (pcap → CSV, 63 öznitelik ve modele girmeyen kolonlar `common.excluded_column_groups`, boş pencere,
+  zaman bloklu grup bölme, metrikler; sayılar `len(FEATURES)`, `BLOCK_SIZE`, `N_SPLITS`, `SPLIT_SEED`'den; benign
+  örneklemi JSON `runs`'tan), hiperparametre tablosu (`common.hyperparameter_table`: `make_models` + `tuned_params`
+  (öntanımlıdan farklı) + `KEY_PARAMS` (öntanımlı değerinde gösterilen temel adlar); `st.table`), demo modelleri
+  tablosu (`common.demo_model_table`, karttan), veri kaynakları ve atıf (`common.DATASET_SOURCES`: UNB CIC resmî
+  sayfaları + makale atıfları + DOI; `SOFTWARE_REFERENCES`), yazılım sürümleri (`common.software_table`:
+  `read_requirements` + `read_python_requirement` (pyproject) + `card_versions` (kart) + `installed_version`;
+  Durum "aynı"/"farklı"), sınırlar (JSON `missing`, `notes.cross_models`, `notes.cross_report_difference`; JSON
+  yoksa tek `st.warning`), yapay zekâ beyanı (`common.AI_STATEMENT`; metin öğrencinin onayıyla, değişirse orada),
+  diğer sayfalara bağlantılar. Kart `common.read_model_cards` ile okunur (yoksa o bölümlerde Türkçe `st.error`).
+  `notes.holdout_vs_cv` (içinde `within_cv` sözcüğü) bu sayfada KULLANILMAZ; kendi cümlesi var.
+  `common.step_placeholder` kaldırıldı (bütün sayfalar dolu; `test_app.py` her sayfada `len(info) == 0` bekler).
+  Testler: `tests/test_about_page.py`.
+- Bilinen arayüz sınırı (13. adımda 1280 px'te ölçüldü): Veri seti sayfasının öznitelik tablosu (~110 px) ve
+  dağılım tablosu (~20 px), Model testi sayfasının karşılaştırma tablosu (~170 px, uzun "Kaynak" yolu) ve tahmin
+  önizlemesi yatay kaydırma ister; örnek CSV önizlemesi (95 kolon) zaten kaydırmalıdır.
 - Arayüz sonuç JSON'u: `app/data/sonuclar_arayuz.json`, yalnızca `scripts/export_results.py` ile üretilir (elle
   düzenlenmez; `results/` altına yazılmaz). Kaynak: `results/{benign_150k,tum_veri,capraz_150k}/sonuclar.json`
   (+ `ozet.csv` tutarlılık denetimi) ve `models/model_card.json`. Alanlar: `classes` (karışıklık matrisi sırası,
