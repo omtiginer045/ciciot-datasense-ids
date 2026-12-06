@@ -100,12 +100,98 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 4. ✅ `model_io.py`, `scripts/train_model.py`, `scripts/make_sample.py`
 5. ✅ (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. ✅ `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
-7. Arayüz iskeleti · 8. Ana sayfa · 9. Veri seti · 10–11. Model testi · 12. Çapraz karşılaştırma · 13. Hakkında → **PR**
+7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. ✅ Veri seti · 10–11. ✅ Model testi · 12. ✅ Çapraz karşılaştırma · 13. ✅ Hakkında → **PR**
 14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 7. adım (arayüz iskeleti: `app/main.py`, Streamlit çok sayfalı yapı, ortak veri/model yükleme).
+- Sıradaki iş: 14. adım (README) → `main`'e **PR**. 13. adım (arayüz PR'ı) bitti.
+- Arayüz yapısı (7. adım): `app/main.py` `st.navigation` + `st.Page` ile 5 sayfa (sayfa adları/sırası/simgeleri
+  `common.PAGES`'te (`PageSpec`; 8. adımda main.py'den taşındı), `common.page_path(spec)` → `st.page_link` yolu;
+  kodları `app/views/`: `home`, `dataset`, `model_test`, `cross`, `about`; adresler `/dataset` vb.). `pages/`
+  klasörü KULLANILMAZ. `app/common.py`: yollar (repo köküne göre), `get_results()` (`st.cache_data`),
+  `get_model(model_id)` (`st.cache_resource`, `load_model` sarmalayıcı), `get_sample()`, `AppDataError`
+  (Türkçe mesaj) + `show_error`, kenar çubuğu (`render_sidebar`; seçim `selected_dataset()` /
+  `selected_model_id()`, öntanımlı `default_models`). Kenar çubuğu modeli AÇMAZ, yalnız `check_model_files`
+  ile kartı/sürümü/dosyayı denetler (RF ~28 MB). `app/charts.py`: `confusion_figure` (sınıf sırası `classes`,
+  satır = gerçek, `normalize=True` satır oranı). Testler: `tests/test_app.py` (AppTest; yol/ayar değişikliği
+  `monkeypatch.setattr(common, "RESULTS_JSON" | "MODELS_DIR", ...)` ile).
+- Ana sayfa (8. adım, `app/views/home.py`): araştırma sorusu, proje özeti (öznitelik sayısı, blok boyu, kat sayısı
+  koddan/JSON'dan), 4 metrik kartı + iki algoritmalı tablo, kısa yorum, sayfa bağlantıları. Gösterilen kayıtlar
+  `common.HEADLINE_*` ile açıkça seçilir: RandomForest; set içi `benign_150k` (çapraz koşuyla aynı benign örneklemi),
+  çapraz `capraz_150k`; yönler 2023→2023, 2023→2025, 2025→2023, 2025→2025 (`missing` → "Sonuç yok" + not).
+  Tabloda RF ve HGB birlikte. Kısa yorum ("zayıf genelleşiyor") yalnızca iki çapraz yön de set içinin altındaysa
+  yazılır. Ana sayfa ayrılan kat (`holdout`) skorlarını GÖSTERMEZ. Yardımcılar `common.py`'de: `find_record`
+  (koşu verilmezse ve birden çok kayıt eşleşirse AppDataError), `find_missing`, `headline_rows`, `direction_label`,
+  `arrow_label`, `fmt_score` (Türkçe virgül, 3 basamak; None → "Sonuç yok"), `fmt_int` (150.000). Testler:
+  `tests/test_home.py`. JSON yoksa ana sayfa tanıtım + uyarı + bağlantıları gösterir (hata main.py'de bir kez).
+- Veri seti sayfası (9. adım, `app/views/dataset.py`): iki seti BİRLİKTE gösterir; kenar çubuğu seçimi bu sayfayı
+  değiştirmez. Bölümler: iki setin tanıtımı + 5 sınıfın açıklaması (`common.CLASS_DESCRIPTIONS`), etiket
+  düzeltmesi (yalnız metin, SAYISIZ: sayılar yalnızca teknik raporda), sınıf dağılımı (Plotly gruplu çubuk;
+  ölçek "Setteki payı (%)" / "Satır sayısı (log ölçek)"; tablo satır = dağılım, hücre "sayı (pay)"), sınıf
+  dengesizliği (en az/en çok örnekli sınıf ve kat farkı JSON'dan hesaplanır), 63 öznitelik tablosu
+  (`common.feature_table`, adlar ayrıştırılarak gruplanır: `describe_feature`, `FEATURE_MEASURES`), modele
+  girmeyen kolonlar (`common.COLUMN_GROUPS`, `st.table`; hücreler Markdown, kolon adları ters tırnakla), örnek CSV
+  önizlemesi (kolon grubu özeti `column_groups`, her sınıftan 4 satır, görünüm: bütün / yalnız öznitelik / yalnız
+  modele girmeyen). Gösterilen dağılımlar `common.DATASET_DISTRIBUTIONS`'ta açıkça seçilir: 2023 `runs.tum_veri`
+  (bütün satırlar) ve `runs.benign_150k` (benign örneklemli), 2025 `models.ciciot2025_hgb.training_data`
+  (benign örneklemi uygulanmadı). Bir dağılımı hangi koşu/model/çapraz kaydın kullandığı
+  `common.same_distribution` ile hesaplanır. Sayı biçimi `fmt_pct` (%23,4; %1 altı iki basamak: %0,23).
+  `features.py`'ye `FEATURE_PREFIX`, `LOG_PREFIX` eklendi. JSON yoksa dağılım yerine uyarı, öznitelik ve örnek
+  yine görünür; örnek CSV yoksa o bölümde Türkçe `st.error`. Testler: `tests/test_dataset_page.py`.
+- Model testi sayfası (10–11. adım, `app/views/model_test.py`): kenar çubuğundaki model `get_model` ile YALNIZ
+  bu sayfada açılır. Bölümler: model bilgisi (karttan: algoritma, eğitim seti/satırı, dosya boyutu, bölme, sürüm;
+  açılır kutuda eğitim dağılımı + hiperparametreler), test verisi (radyo: repodaki örnek CSV / `st.file_uploader`
+  ile kendi CSV'si), girdi denetimi (atılan kolon grupları, boş pencereler atılır), değerlendirme türü,
+  sonuçlar (etiket varsa: makro F1, ikili F1, doğruluk; kayıtlı skorlarla karşılaştırma; sınıf F1 tablosu;
+  karışıklık matrisi oran/sayı; scikit-learn raporu), tahminler (tahmin dağılımı, önizleme: her sınıftan /
+  yalnız yanlışlar / ilk satırlar, bütün tahminleri CSV indirme). Değerlendirme türü (`common.evaluation_context`,
+  örneğin kaydı KARTTAN: `common.sample_info`): `holdout` (model `from_holdout_of`'ta ve `holdout_fingerprint`
+  aynı; yeşil çerçeveli not), `cross` (model başka setle eğitilmiş, ör. `ciciot2025_hgb` → "Çapraz test
+  (2025 → 2023)" `st.warning`; ayrılan kat gibi sunulmaz), `seen` (aynı set ama ayrılan kat farklı: skor
+  GÖSTERİLMEZ, `st.error`), `unknown` (yüklenen CSV: kaynağı bilinmiyor uyarısı, skor yine hesaplanır).
+  Karşılaştırma (`common.reference_scores`): holdout → kartın `holdout_scores` (katın bütünü) + JSON
+  `models[id].holdout.comparable_cv` set içi kaydı; cross → `capraz_150k` aynı yön/algoritma kaydı; açıklama
+  `notes.holdout_vs_cv` / `notes.cross_models`. Denetim (`common.complete_class_rows`): ayrılan kattaki satırlarının
+  tamamı örnekte olan sınıfların (web, bruteforce) karışıklık matrisi satırı kartla birebir aynı olmalı.
+  Yardımcılar `common.py`'de: `read_uploaded_csv`/`get_uploaded_csv`, `prepare_test_input` → `PreparedInput`
+  (eksik/sayısal olmayan öznitelikte Türkçe AppDataError), `run_model_test` (`model_io.predict` → yalnız 63
+  öznitelik; metrikler `evaluate.score`, etiketi 5 sınıftan biri olan satırlarda), `get_model_test` (önbellekli),
+  `score_table`, `class_score_table`, `prediction_table`, `prediction_counts`, `fmt_decimal`. Sayfada `st.info`
+  KULLANILMAZ (`test_app.py` dolu sayfada `len(info) == 0` bekler). Testler: `tests/test_model_test_page.py`
+  (dosya yükleme AppTest'te `at.file_uploader[0].upload(ad, bayt, "text/csv")`).
+- Çapraz karşılaştırma sayfası (12. adım, `app/views/cross.py`): kayıtlar ana sayfayla aynı açık seçim
+  (`HEADLINE_DIRECTIONS`, `HEADLINE_RUNS`: set içi `benign_150k`, çapraz `capraz_150k`), iki algoritma. Bölümler:
+  yön × algoritma özet tablosu (`common.cross_summary_table`; 2025→2025 "Sonuç yok" + `missing` notu),
+  algoritma seçimi (radyo `cross_model`, öntanımlı RF), sınıf bazında F1 (`charts.score_bars_figure` + 
+  `common.class_f1_table`; korunma oranı = çapraz F1 / set içi F1, `common.class_transfer`: hepsi ≥ `KEEP_RATIO`
+  (0,8) → taşınıyor, hepsi < `LOSS_RATIO` (0,25) → taşınmıyor, arada → yöne bağlı; karşılaştırılan set içi
+  `common.reference_row`: önce aynı test seti, yoksa aynı eğitim seti — 2023→2025 için 2025 set içi olmadığından
+  2023 set içi, test seti farklı, oran %100'ü geçebilir), makro F1 / ikili F1 (`common.binary_macro_table`,
+  `common.attack_breakdown`: yakalanan saldırı, doğru tür, yanlış alarm karışıklık matrisinden), yan yana
+  karışıklık matrisleri (seçim kutuları `cross_cm_left`/`cross_cm_right`, öntanımlı 2023 set içi RF ve 2025→2023
+  RF: aynı test seti; gösterim `cross_cm_scale`; altında `common.confusion_summary`), test setlerinin sınıf dağılımı
+  (`common.cross_test_distributions` kayıtların `support`'undan; aynı test setinin dağılımı farklıysa AppDataError
+  → yalnız o bölümde `st.error`; `common.cross_distribution_table` satır = sınıf), notlar (`notes.cross_models`,
+  `notes.cross_report_difference`). Yorum cümleleri yalnızca bu hesaplardan üretilir. Türkçe ek tuzağı: sayıdan
+  sonra ek getirmeyen kalıplar kullanıldı ("payı %36,6"). Testler: `tests/test_cross_page.py`.
+- Hakkında sayfası (13. adım, `app/views/about.py`): proje künyesi (`common.STUDENT`, `ADVISOR`, `UNIVERSITY` vb.),
+  yöntem özeti (pcap → CSV, 63 öznitelik ve modele girmeyen kolonlar `common.excluded_column_groups`, boş pencere,
+  zaman bloklu grup bölme, metrikler; sayılar `len(FEATURES)`, `BLOCK_SIZE`, `N_SPLITS`, `SPLIT_SEED`'den; benign
+  örneklemi JSON `runs`'tan), hiperparametre tablosu (`common.hyperparameter_table`: `make_models` + `tuned_params`
+  (öntanımlıdan farklı) + `KEY_PARAMS` (öntanımlı değerinde gösterilen temel adlar); `st.table`), demo modelleri
+  tablosu (`common.demo_model_table`, karttan), veri kaynakları ve atıf (`common.DATASET_SOURCES`: UNB CIC resmî
+  sayfaları + makale atıfları + DOI; `SOFTWARE_REFERENCES`), yazılım sürümleri (`common.software_table`:
+  `read_requirements` + `read_python_requirement` (pyproject) + `card_versions` (kart) + `installed_version`;
+  Durum "aynı"/"farklı"), sınırlar (JSON `missing`, `notes.cross_models`, `notes.cross_report_difference`; JSON
+  yoksa tek `st.warning`), yapay zekâ beyanı (`common.AI_STATEMENT`; metin öğrencinin onayıyla, değişirse orada),
+  diğer sayfalara bağlantılar. Kart `common.read_model_cards` ile okunur (yoksa o bölümlerde Türkçe `st.error`).
+  `notes.holdout_vs_cv` (içinde `within_cv` sözcüğü) bu sayfada KULLANILMAZ; kendi cümlesi var.
+  `common.step_placeholder` kaldırıldı (bütün sayfalar dolu; `test_app.py` her sayfada `len(info) == 0` bekler).
+  Testler: `tests/test_about_page.py`.
+- Bilinen arayüz sınırı (13. adımda 1280 px'te ölçüldü): Veri seti sayfasının öznitelik tablosu (~110 px) ve
+  dağılım tablosu (~20 px), Model testi sayfasının karşılaştırma tablosu (~170 px, uzun "Kaynak" yolu) ve tahmin
+  önizlemesi yatay kaydırma ister; örnek CSV önizlemesi (95 kolon) zaten kaydırmalıdır.
 - Arayüz sonuç JSON'u: `app/data/sonuclar_arayuz.json`, yalnızca `scripts/export_results.py` ile üretilir (elle
   düzenlenmez; `results/` altına yazılmaz). Kaynak: `results/{benign_150k,tum_veri,capraz_150k}/sonuclar.json`
   (+ `ozet.csv` tutarlılık denetimi) ve `models/model_card.json`. Alanlar: `classes` (karışıklık matrisi sırası,

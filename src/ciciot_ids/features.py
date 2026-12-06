@@ -24,6 +24,8 @@ CLASSES: tuple[str, ...] = ("benign", "recon", "mitm", "web", "bruteforce")
 TARGET_COLUMN = "label2"
 BINARY_TARGET_COLUMN = "label1"
 
+FEATURE_PREFIX = "network_"
+LOG_PREFIX = "log_"        # sensör/log kolonları: 2023'te hep 0, modele girmez
 LIST_SUFFIXES: tuple[str, ...] = ("_all", "_src", "_dst")
 EXCLUDED_FEATURES: frozenset[str] = frozenset({"network_macs_dst_count"})
 
@@ -109,7 +111,7 @@ class FeatureError(ValueError):
 def is_model_feature(column: str) -> bool:
     """Kolon adı, öznitelik kuralına göre modele girebilir mi?"""
     return (
-        column.startswith("network_")
+        column.startswith(FEATURE_PREFIX)
         and not column.endswith(LIST_SUFFIXES)
         and column not in EXCLUDED_FEATURES
         and column not in FORBIDDEN_COLUMNS
