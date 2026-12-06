@@ -81,22 +81,10 @@ def render_headlines(results: dict) -> list[dict]:
 
 
 def render_comment(rows: list[dict]) -> None:
-    """Kısa yorum: yalnızca sayılar bunu destekliyorsa (iki çapraz yön de set içinin altında)."""
-    within = next((r["record"] for r in rows
-                   if r["scenario"] == common.SCENARIO_WITHIN and r["record"] is not None), None)
-    crosses = [r for r in rows if r["scenario"] == common.SCENARIO_CROSS]
-    if within is None or not crosses or any(r["record"] is None for r in crosses):
-        return
-    w = within["scores"]["macro_f1"]
-    if all(r["record"]["scores"]["macro_f1"] < w for r in crosses):
-        cross_text = " ve ".join(f"{common.arrow_label(r['train'], r['test'])}: "
-                                 f"{common.fmt_score(r['record']['scores']['macro_f1'])}" for r in crosses)
-        st.markdown(
-            f"**Kısa yorum.** Çapraz testte makro F1 ({cross_text}), 2023 set içi sonucunun "
-            f"({common.fmt_score(w)}) belirgin biçimde altına düşüyor. Bu sonuçlara göre model, "
-            f"eğitildiği ağın dışına **zayıf genelleşiyor**. Hangi sınıfların taşındığı, hangilerinin "
-            f"kaybolduğu *Çapraz karşılaştırma* sayfasında."
-        )
+    """Kısa yorum: yalnızca sayılar bunu destekliyorsa (`common.generalization_comment`)."""
+    comment = common.generalization_comment(rows)
+    if comment:
+        st.markdown(comment)
 
 
 def render_table(results: dict) -> None:

@@ -14,13 +14,14 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 - `extractor/`  pcap → CSV dönüştürücü (yalnız stdlib + tshark), cihaz listeleri, kolon doğrulama tablosu
 - `experiments/`  `exp.py`, `test_2023.py`: rapordaki sonuçları üreten kodlar. **Geçmiş kayıt; değiştirilmez.**
 - `src/ciciot_ids/`  ortak kütüphane: öznitelik listesi, veri okuma, gruplama, metrikler, model kaydet/yükle
-- `scripts/`  model eğitimi, örnek CSV üretimi, sonuç dışa aktarımı (tam veriyle kullanıcı bilgisayarında çalışır)
+- `scripts/`  model eğitimi, örnek CSV üretimi (tam veriyle kullanıcı bilgisayarında çalışır), sonuç dışa aktarımı,
+  README'nin otomatik bölümleri (`update_readme.py`; bu ikisi tam veri istemez)
 - `app/`  Streamlit + Plotly arayüzü (giriş: `app/main.py`); `app/data/sonuclar_arayuz.json` betikle üretilir
 - `models/`  eğitilmiş modeller + `model_card.json`
 - `data/`  yalnızca küçük 2023 örnek CSV'si (`ornek_ciciot2023_v2.csv`)
 - `results/`  kullanıcı bilgisayarında üretilmiş test sonuçları (elle değiştirilmez)
 - `tests/`  pytest testleri
-- `docs/`  raporlar (PDF)
+- `docs/`  raporlar (PDF); `docs/img/` README ekran görüntüleri
 
 ## Kesin kurallar
 1. Modele girdi olarak YALNIZCA `network_` ile başlayan 63 sayısal öznitelik verilir.
@@ -73,6 +74,8 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 - Model eğitimi (kullanıcı bilgisayarı): `python scripts/train_model.py --dataset ... --model rf|hgb --csv ... --benign-sample ...`
 - Örnek CSV (kullanıcı bilgisayarı, eğitimden sonra): `python scripts/make_sample.py --csv ...`
 - Arayüz sonuç JSON'u (tam veri gerekmez; `results/` veya model kartı değişince): `python scripts/export_results.py`
+- README'nin otomatik bölümleri (JSON ya da `common.py` metinleri değişince): `python scripts/update_readme.py`
+  (`--check`: yalnızca denetler)
 
 ## Kod üslubu
 - Arayüz metinleri Türkçe.
@@ -101,11 +104,29 @@ birleşik olarak karşılaştırılıyor. Ayrıntı: `docs/Teknik_Rapor_Omer_Cos
 5. ✅ (Kullanıcıda) tam veriyle eğitim → `models/` + yeni örnek CSV; 2025 modeli
 6. ✅ `scripts/export_results.py` + arayüz sonuç JSON'u (çapraz sonuçlar `results/capraz_150k/`) → **PR**
 7. ✅ Arayüz iskeleti · 8. ✅ Ana sayfa · 9. ✅ Veri seti · 10–11. ✅ Model testi · 12. ✅ Çapraz karşılaştırma · 13. ✅ Hakkında → **PR**
-14. README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
+14. ✅ README (kurulum, veri indirme sayfaları, atıf, `exp.py` geçmiş kayıt notu, yapay zekâ beyanı) → **PR**
 - ✅ Ayrı commit: `extractor/KULLANIM.md` düzeltmeleri (95 kolon, `--attack-windows-only`).
 
 ## Durum notları
-- Sıradaki iş: 14. adım (README) → `main`'e **PR**. 13. adım (arayüz PR'ı) bitti.
+- Yol haritası 14. adımla bitti (README → PR #3). Sıradaki iş kullanıcıyla seçilecek; adaylar: arayüzdeki
+  tablo taşmalarının düzeltilmesi, 2025→2025 4 katlı set içi sonucun üretilmesi (tam veri, kullanıcıda),
+  teknik rapordaki çapraz sayıların güncellenmesi, dönem sonu işleri.
+- README (14. adım, `README.md`): başlık + özet + araştırma sorusu, künye, ekran görüntüleri (`docs/img/ana_sayfa.png`,
+  `docs/img/capraz.png`: 1280×960, açık tema, 128 renge indirilmiş PNG, ≤ 250 KB), sonuçlar, repoda ne var / ne yok,
+  kurulum (Windows PowerShell + Linux/macOS; Linux/macOS denenmedi), arayüzü çalıştırma + sayfalar, testler,
+  yöntem, sınırlar, veri setleri ve atıf, tam veriyle yeniden üretme (PowerShell değişkenleriyle yer tutucu:
+  `$csv2023` vb.; PowerShell'de `<...>` yönlendirme işlecidir, yer tutucu olarak KULLANILMAZ), `experiments/`
+  geçmiş kayıt notu, klasör yapısı, raporlar, yapay zekâ beyanı, lisans (kod MIT; veri setleri kapsam dışı).
+  README'deki `<!-- ad:basla -->`…`<!-- ad:bitir -->` blokları (`kunye`, `sayfalar`, `sonuc-tablosu`, `kaynaklar`,
+  `yz-beyani`) `scripts/update_readme.py` ile `common.py`'den ve sonuç JSON'undan üretilir; elle düzenlenmez.
+  Sonuç tablosu `common.cross_summary_table` (Kaynak kolonu hariç; Çapraz sayfasıyla aynı); "kısa yorum"
+  `common.generalization_comment` (Ana sayfa da bunu kullanır). Betik `common`'u içe aktarır; Streamlit dışında
+  "No runtime found" uyarısı yazılmasın diye `streamlit.logger.set_log_level("error")` (ortam değişkeni işe yaramadı).
+  README dosyaya LF ile yazılır. Testler `tests/test_readme.py`: README güncel, bütün göreli bağlantılar repoda,
+  künye/atıf/DOI/sayfa/YZ beyanı `common`'la aynı, yöntem sayıları koddan (`len(FEATURES)`, `BLOCK_SIZE`,
+  `N_SPLITS`, `SPLIT_SEED`), kod bloklarındaki betik yolları ve `--seçenek`ler betikte tanımlı, kullanıcıya özel
+  yol yok, görseller `docs/img/` altında ve ≤ 250 KB. Yeni rapor/görsel README'ye bağlanırsa dosya da commit'lenmeli.
+  Yapay zekâ beyanı (`common.AI_STATEMENT`) öğrencinin onayıyla bu hâliyle kesinleşti (artık taslak değil).
 - Arayüz yapısı (7. adım): `app/main.py` `st.navigation` + `st.Page` ile 5 sayfa (sayfa adları/sırası/simgeleri
   `common.PAGES`'te (`PageSpec`; 8. adımda main.py'den taşındı), `common.page_path(spec)` → `st.page_link` yolu;
   kodları `app/views/`: `home`, `dataset`, `model_test`, `cross`, `about`; adresler `/dataset` vb.). `pages/`

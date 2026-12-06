@@ -195,6 +195,28 @@ def headline_rows(results: dict, model: str = HEADLINE_MODEL) -> list[dict]:
     return rows
 
 
+def generalization_comment(rows: list[dict]) -> str | None:
+    """Kısa yorum (Markdown; Ana sayfa ve README aynı metni kullanır).
+
+    Yalnızca sayılar bunu destekliyorsa yazılır: `headline_rows` satırlarında set içi kayıt ve iki
+    çapraz kayıt var ve iki çapraz yönün makro F1'i de set içinin altında. Aksi hâlde None.
+    """
+    within = next((r["record"] for r in rows
+                   if r["scenario"] == SCENARIO_WITHIN and r["record"] is not None), None)
+    crosses = [r for r in rows if r["scenario"] == SCENARIO_CROSS]
+    if within is None or not crosses or any(r["record"] is None for r in crosses):
+        return None
+    w = within["scores"]["macro_f1"]
+    if not all(r["record"]["scores"]["macro_f1"] < w for r in crosses):
+        return None
+    cross_text = " ve ".join(f"{arrow_label(r['train'], r['test'])}: "
+                             f"{fmt_score(r['record']['scores']['macro_f1'])}" for r in crosses)
+    return (f"**Kısa yorum.** Çapraz testte makro F1 ({cross_text}), 2023 set içi sonucunun "
+            f"({fmt_score(w)}) belirgin biçimde altına düşüyor. Bu sonuçlara göre model, "
+            f"eğitildiği ağın dışına **zayıf genelleşiyor**. Hangi sınıfların taşındığı, hangilerinin "
+            f"kaybolduğu *Çapraz karşılaştırma* sayfasında.")
+
+
 def fmt_score(value: float | None) -> str:
     """Skor, Türkçe ondalık virgülüyle 3 basamak (ör. 0,700); değer yoksa 'Sonuç yok'."""
     return NO_RESULT if value is None else f"{value:.3f}".replace(".", ",")
