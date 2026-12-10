@@ -1,0 +1,26 @@
+{
+  // VS Code "Run and Debug" yapılandırması: Streamlit arayüzünü projenin .venv yorumlayıcısıyla başlatır.
+  // F5 hata ayıklayıcıyla, Ctrl+F5 hata ayıklayıcısız (daha hızlı) çalıştırır. Adres: http://localhost:8501
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Arayüzü çalıştır",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "streamlit",
+      "args": ["run", "app/main.py"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "windows": {
+        "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe"
+      },
+      "linux": {
+        "python": "${workspaceFolder}/.venv/bin/python"
+      },
+      "osx": {
+        "python": "${workspaceFolder}/.venv/bin/python"
+      }
+    }
+  ]
+}

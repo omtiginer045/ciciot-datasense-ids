@@ -1,0 +1,5 @@
+{
+  // Klasör ilk açıldığında Python eklentisi projenin .venv yorumlayıcısını seçsin.
+  // (Daha önce başka bir yorumlayıcı seçildiyse: Ctrl+Shift+P → Python: Select Interpreter → .venv)
+  "python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe"
+}
